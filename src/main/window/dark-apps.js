@@ -39,7 +39,8 @@ const INVERT_JS = `(() => {
       const c = opaque(el);
       if (c) return c;
     }
-    return [255, 255, 255];
+    // Mitte trifft nur <html> (z. B. kurze Seite): Body-Farbe füllt dann die ganze Fläche
+    return opaque(document.body) || [255, 255, 255];
   };
   const tryApply = () => {
     if (document.getElementById('postfach-dark')) return true;
