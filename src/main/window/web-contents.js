@@ -12,6 +12,7 @@ const {
   parseUrl, hostIs, unwrapGoogleRedirect, isInternal, isGoogleApp, openExternal,
 } = require('../navigation/urls');
 const { openAppWindow } = require('./app-window');
+const { watchLauncher } = require('./apps-launcher');
 
 // Mittelklick, Strg+Klick (Hintergrund-Tab), Umschalt+Klick (neues Fenster) und Pop-ups
 // mit eigener Fenstergröße → neues Fenster; normaler Klick → im selben Fenster
@@ -46,6 +47,9 @@ function wireWebContents(wc) {
       openExternal(url);
     }
   });
+
+  // Google-Apps-Menü auf die ausgewählten Apps beschränken
+  watchLauncher(wc);
 
   wc.on('dom-ready', () => {
     if (!wc.getURL().startsWith('https://mail.google.com/')) return;

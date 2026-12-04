@@ -8,6 +8,7 @@ const { settings, save: saveSettings } = require('./settings');
 const { showWindow } = require('./window/main-window');
 const { newMail, openCalendar, quit } = require('./menus/app-menu');
 const { openDefaultAppsSettings } = require('./windows-integration');
+const { launcherMenuTemplate } = require('./window/apps-launcher');
 
 const loginItem = { path: APP_EXE, args: ['--hidden'] };
 
@@ -21,6 +22,7 @@ function buildTrayMenu() {
     { label: 'Neue E-Mail schreiben', click: newMail },
     { label: 'Kalender öffnen', click: () => openCalendar() },
     { type: 'separator' },
+    { label: 'Apps im Google-Apps-Menü', submenu: launcherMenuTemplate() },
     {
       label: 'Mit Windows starten',
       type: 'checkbox',

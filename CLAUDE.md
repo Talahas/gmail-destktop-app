@@ -25,7 +25,10 @@ Code-Kommentare und UI-Texte ebenfalls auf Deutsch.
   App (gleiche Session): normaler Klick → im selben Fenster, Mittel-/Strg-/Umschalt-Klick und
   Pop-ups (`disposition` background-tab/new-window/new-popup) → neues App-Fenster; Rechtsklick
   auf Link → „In neuem Fenster öffnen“. Ungelesen-Zahl nur aus Gmail-Titeln.
-  Tray „Kalender öffnen“ / Strg+Umschalt+K → Kalender im Hauptfenster
+  Tray „Kalender öffnen“ / Strg+Umschalt+K → Kalender im Hauptfenster.
+  `apps-launcher.js`: Google-Apps-Menü (Iframe `ogs.google.com/…/widget/app`) per
+  `webFrameMain.executeJavaScript` filtern; Auswahl `settings.launcherApps` (Standard Gmail,
+  Kalender, Kontakte; `null` = alle), änderbar im Tray „Apps im Google-Apps-Menü“
 - `src/main/menus/` – nativer Menü-Bridge (Gmail-Webmenüs → Electron `Menu.popup`)
 - `src/main/login/` – Google-Anmeldung über Edge (siehe unten)
 - `src/main/mailto/` – mailto → Gmail-Inline-„Neue Nachricht“ befüllen
