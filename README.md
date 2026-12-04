@@ -1,8 +1,9 @@
 # Postfach – Gmail als eigenständige Windows-App
 
 ## Installieren
-1. `Postfach-1.0.0-Windows.zip` entpacken, z. B. nach `C:\Users\<Name>\AppData\Local\Postfach`
-   (oder `C:\Programme\Postfach`). Der Ordner muss dort bleiben.
+1. Am einfachsten: `Postfach-Setup-….exe` (aus den Releases) ausführen – installiert Postfach
+   mit Startmenü- und Desktop-Verknüpfung; Updates einfach drüber installieren.
+   Alternativ die ZIP-Version entpacken, z. B. nach `C:\Users\<Name>\AppData\Local\Postfach`.
 2. `Postfach.exe` starten. Windows zeigt evtl. „Der Computer wurde durch Windows geschützt“
    (die App ist nicht signiert) → „Weitere Informationen“ → „Trotzdem ausführen“.
 3. Beim ersten Start legt Postfach eine Verknüpfung im Startmenü und auf dem Desktop an.
@@ -39,12 +40,22 @@ Alle Gmail-Tastenkürzel funktionieren wie gewohnt.
 Postfach beenden, Ordner löschen, Verknüpfungen in Startmenü/Desktop löschen.
 Anmeldedaten liegen in `%APPDATA%\Postfach` (das Anmelde-Profil in `%APPDATA%\Postfach\Anmeldung`).
 
+## Fertige Downloads (GitHub Actions)
+Bei jedem Push auf `main` baut GitHub automatisch den Installer (`Postfach-Setup-….exe`)
+und die ZIP-Version: unter **Actions → letzter Lauf → Artifacts → Postfach-Windows**.
+
+Eine neue Version als Release veröffentlichen:
+```
+git tag v1.0.16
+git push origin v1.0.16
+```
+Danach liegen Installer und ZIP unter **Releases**. Die Versionsnummer der App wird
+dabei automatisch aus dem Tag übernommen.
+
 ## Selbst bauen / anpassen
 Node.js installieren, dann im Projektordner:
 ```
 npm install
 npm start        # testen
-npm run dist     # baut dist\Postfach-…-Windows.zip
+npm run dist     # baut dist\Postfach-Setup-….exe und dist\Postfach-…-Windows.zip
 ```
-Unter Windows lässt sich in `package.json` als Ziel auch `"nsis"` eintragen, dann
-entsteht ein richtiger Installer.
