@@ -1,6 +1,6 @@
 // Postfach – eigenständige Desktop-App für Gmail
 const {
-  app, BrowserWindow, Menu, Tray, shell, session, nativeImage,
+  app, BrowserWindow, Menu, Tray, shell, session, nativeImage, screen,
   clipboard, Notification, ipcMain,
 } = require('electron');
 const path = require('path');
@@ -392,11 +392,44 @@ function wireWebContents(wc) {
 }
 
 // ---------------------------------------------------------------------------
+// Fensterposition: Liegt die gespeicherte Position auf keinem angeschlossenen
+// Bildschirm mehr (z. B. zweiter Monitor abgesteckt), mittig auf dem Hauptbildschirm öffnen
+// ---------------------------------------------------------------------------
+function isVisibleOnSomeDisplay(b) {
+  return screen.getAllDisplays().some(({ workArea: w }) => {
+    const ix = Math.min(b.x + b.width, w.x + w.width) - Math.max(b.x, w.x);
+    const iy = Math.min(b.y + b.height, w.y + w.height) - Math.max(b.y, w.y);
+    return ix >= 200 && iy >= 100; // ein gutes Stück des Fensters muss sichtbar sein
+  });
+}
+
+function visibleBounds(b) {
+  const width = (b && b.width) || 1280;
+  const height = (b && b.height) || 860;
+  if (b && Number.isFinite(b.x) && Number.isFinite(b.y) && isVisibleOnSomeDisplay({ ...b, width, height })) {
+    return { x: b.x, y: b.y, width, height };
+  }
+  const wa = screen.getPrimaryDisplay().workArea;
+  const w = Math.min(width, wa.width);
+  const h = Math.min(height, wa.height);
+  return { x: wa.x + Math.round((wa.width - w) / 2), y: wa.y + Math.round((wa.height - h) / 2), width: w, height: h };
+}
+
+// Fenster auf einen sichtbaren Bildschirm zurückholen (auch maximierte Fenster)
+function bringOnScreen(win) {
+  if (!win || win.isDestroyed() || isVisibleOnSomeDisplay(win.getBounds())) return;
+  const wasMaximized = win.isMaximized();
+  if (wasMaximized) win.unmaximize();
+  win.setBounds(visibleBounds(win.getNormalBounds ? win.getNormalBounds() : win.getBounds()));
+  if (wasMaximized) win.maximize();
+}
+
+// ---------------------------------------------------------------------------
 // Hauptfenster
 // ---------------------------------------------------------------------------
 function createMainWindow(startHidden) {
   mainWindow = new BrowserWindow({
-    ...settings.bounds,
+    ...visibleBounds(settings.bounds),
     minWidth: 640,
     minHeight: 480,
     show: false,
@@ -419,6 +452,7 @@ function createMainWindow(startHidden) {
   wireWebContents(wc);
 
   mainWindow.once('ready-to-show', () => {
+    bringOnScreen(mainWindow);
     if (settings.maximized) mainWindow.maximize();
     if (!startHidden) mainWindow.show();
   });
@@ -484,6 +518,7 @@ function createMainWindow(startHidden) {
 function showWindow() {
   if (!mainWindow) { createMainWindow(false); return; }
   if (mainWindow.isMinimized()) mainWindow.restore();
+  bringOnScreen(mainWindow);
   mainWindow.show();
   mainWindow.focus();
 }
@@ -1036,6 +1071,10 @@ if (!app.requestSingleInstanceLock()) {
     });
 
     ipcMain.on('postfach:show', () => showWindow());
+
+    // Monitor abgesteckt oder Auflösung geändert → Fenster zurück auf den Bildschirm
+    screen.on('display-removed', () => bringOnScreen(mainWindow));
+    screen.on('display-metrics-changed', () => bringOnScreen(mainWindow));
 
     Menu.setApplicationMenu(buildAppMenu());
     createTray();
