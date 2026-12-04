@@ -20,6 +20,7 @@ const { chromeUserAgent, currentUserAgent } = require('./user-agent');
 const { setupSession } = require('./session');
 const { createMainWindow, showWindow } = require('./window/main-window');
 const { watchDisplays } = require('./window/placement');
+const { applyThemeSource } = require('./window/dark-apps');
 const { buildAppMenu } = require('./menus/app-menu');
 const { showBridgedMenu } = require('./menus/native-menu');
 const { createTray } = require('./tray');
@@ -63,6 +64,7 @@ function start() {
 
   app.whenReady().then(() => {
     settingsStore.load();
+    applyThemeSource(); // dunkles Design für Gemini & Co.
     app.userAgentFallback = currentUserAgent();
     registerAsMailtoHandler();
     setupSession();
