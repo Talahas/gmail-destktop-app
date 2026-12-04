@@ -47,13 +47,14 @@ Anmeldedaten liegen in `%APPDATA%\Postfach` (das Anmelde-Profil in `%APPDATA%\Po
 Bei jedem Push auf `main` baut GitHub automatisch den Installer (`Postfach-Setup-….exe`),
 die portable Einzeldatei (`Postfach-Portable-….exe`) und die ZIP-Version: unter **Actions → letzter Lauf → Artifacts → Postfach-Windows**.
 
-Eine neue Version als Release veröffentlichen:
+Eine neue Version als Release veröffentlichen – der Tag bestimmt die Versionsnummer der App:
 ```
 git tag v1.0.16
 git push origin v1.0.16
 ```
-Danach liegen Installer und ZIP unter **Releases**. Die Versionsnummer der App wird
-dabei automatisch aus dem Tag übernommen.
+oder im Browser: **Releases → „Draft a new release“ → neuen Tag (z. B. `v1.0.16`) eintragen →
+„Publish release“**. Nach ein paar Minuten hängen Installer, portable .exe und ZIP am Release.
+Tags mit Zusatz wie `v1.1.0-beta.1` werden als Vorabversion (Pre-release) veröffentlicht.
 
 ## Selbst bauen / anpassen
 Node.js installieren, dann im Projektordner:
