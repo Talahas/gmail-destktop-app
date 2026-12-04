@@ -1,0 +1,62 @@
+# Postfach – Projektwissen für Claude
+
+Gmail als eigenständige Windows-Desktop-App (Electron). Besitzer: Marvin (GitHub **Talahas**),
+Repo `Talahas/gmail-destktop-app`, Windows-PC mit Edge. Kommunikation auf **Deutsch**,
+Code-Kommentare und UI-Texte ebenfalls auf Deutsch.
+
+## Stack
+- Electron 45 (Chromium 156, Node 24), electron-builder 26, esbuild für das Preload-Skript
+- `npm start` = Preload bauen + starten, `npm run dist` = Installer (NSIS) + portable .exe
+- Preload läuft **sandboxed** → kann keine lokalen Dateien `require`n, deshalb wird
+  `src/preload/index.js` mit esbuild nach `out/preload.js` gebündelt.
+  Funktionen für die Seite (`src/preload/page/*`) werden per
+  `contextBridge.executeInMainWorld({ func })` eingeschleust und müssen **in sich geschlossen** sein
+  (keine Closures/Imports).
+
+## Struktur
+- `src/main/index.js` – Einstieg: Single-Instance, mailto aus argv, Tray, Fenster, IPC
+- `src/main/config.js` – Konstanten; `APP_EXE = PORTABLE_EXECUTABLE_FILE || process.execPath`
+- `src/main/shortcuts.js` – Verknüpfungen; installierte Version erkennt man an
+  `Uninstall Postfach.exe` neben der .exe (dann legt der Installer die Verknüpfungen an)
+- `src/main/windows-integration.js` – Registrierung als Mailprogramm (HKCU, `Postfach.mailto`)
+- `src/main/window/` – Hauptfenster, `placement.js` (Fenster zurück auf sichtbaren Monitor),
+  `injected-css.js`, Ungelesen-Badge
+- `src/main/menus/` – nativer Menü-Bridge (Gmail-Webmenüs → Electron `Menu.popup`)
+- `src/main/login/` – Google-Anmeldung über Edge (siehe unten)
+- `src/main/mailto/` – mailto → Gmail-Inline-„Neue Nachricht“ befüllen
+- `src/preload/` – Brücke `postfachApp`, Menü-Erkennung, Benachrichtigungen, ⋮-Punkte ausblenden
+- `src/pages/` – login.html, offline.html
+- Einstellungen: `%APPDATA%\Postfach\settings.json`, Log der Anmeldung: `anmeldung.log`
+
+## Wichtige Erkenntnisse (nicht wieder kaputt machen)
+- **Google-Anmeldung** wird in Electron blockiert (auch mit fremdem UA, auch CDP-gesteuertes Edge).
+  Lösung: normales, *nicht* ferngesteuertes Edge-Fenster mit eigenem Profil
+  `%APPDATA%\Postfach\Anmeldung`; nach „Weiter“ 32 s warten (Cookies werden verzögert gespeichert),
+  Edge sanft schließen, Profil headless mit `--remote-debugging-pipe` öffnen und die
+  Google-Cookies per `Storage.getCookies` in die Session `persist:postfach` kopieren. UA = Edge.
+- **Menüs**: Webmenü wird per CSS (`html[data-postfach-expect]`) vorab unsichtbar gemacht,
+  damit nichts aufflackert; Menüs mit Eingabefeldern/Tabellen bleiben Webmenüs.
+- **mailto**: echter Klick (`sendInputEvent`) auf „Schreiben“, Compose während des Befüllens
+  unsichtbar (`html[data-postfach-composing]`). Das An-Feld steckt in
+  `[role=listbox][aria-multiselectable=true]` – **dieses Listbox nie ausblenden**
+  (war die Ursache für „Empfänger wird nicht ausgefüllt“). An-Feld braucht echten Klick,
+  dann `insertText` + Tab; Vorschlagsliste `ul[peoplekit-id="rymPhb"]` ausblenden.
+  cc/bcc → Fallback über `?extsrc=mailto&url=…`.
+- **Fenster unsichtbar/„UI öffnet nicht“** war gespeicherte Position auf abgestecktem
+  Zweitmonitor → `placement.js`. Nicht vorschnell anderen Änderungen die Schuld geben.
+- **Portable .exe** entpackt sich bei jedem Start (~100 MB) → langsam. Deshalb Installer
+  (perMachine, `C:\Program Files\Postfach`) als Hauptweg; portable bleibt zusätzlich.
+- App ist **nicht signiert** → SmartScreen-Warnung. Offene Idee: SignPath Foundation (kostenlos
+  für Open Source, braucht LICENSE-Datei).
+
+## CI / Releases
+- `.github/workflows/build.yml` (windows-latest): baut bei jedem Push Installer + portable .exe
+  als Artefakt. Tag `v1.2.3` → Version wird aus dem Tag übernommen und ein GitHub-Release
+  erstellt (`-beta` o. ä. → Prerelease). Releases/Tags legt Marvin selbst an – nur nach Rückfrage.
+- NSIS lässt sich unter Linux nicht bauen (wine) → Installer nur über CI prüfen.
+
+## Arbeitsweise
+- Kein Force-Push; Fehler mit `git revert` zurücknehmen.
+- Vor dem Pushen: `node --check` auf alle Dateien, ESLint, Starttest unter xvfb
+  (Electron mit `--no-sandbox`, Netz per `--host-resolver-rules` abgeklemmt).
+- Testen auf Marvins PC ging bisher per Computer-Use (DevTools in Postfach: Strg+Umschalt+I).
