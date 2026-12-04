@@ -2,9 +2,7 @@
 
 ## Installieren
 1. Am einfachsten: `Postfach-Setup-….exe` (aus den Releases) ausführen – installiert Postfach
-   für alle Benutzer nach `C:\Program Files\Postfach` (Windows fragt nach Administratorrechten),
    mit Startmenü- und Desktop-Verknüpfung; Updates einfach drüber installieren.
-   Der Zielordner lässt sich im Installer ändern.
    Ohne Installation: `Postfach-Portable-….exe` – eine einzelne Datei, einfach starten
    (startet etwas langsamer, weil sie sich bei jedem Start erst entpackt; am besten an einen
    festen Ort legen, z. B. `Dokumente\Postfach`, und dort lassen).
@@ -62,31 +60,6 @@ Tags mit Zusatz wie `v1.1.0-beta.1` werden als Vorabversion (Pre-release) veröf
 Node.js installieren, dann im Projektordner:
 ```
 npm install
-npm start        # bündelt den Preload und startet die App
-npm run dist     # baut dist\Postfach-Setup-….exe, die portable .exe und die ZIP-Version
-```
-
-## Projektstruktur
-```
-src/
-  main/                    Hauptprozess (Node.js/Electron)
-    index.js               Einstieg: Start, Einzelinstanz, IPC
-    config.js              feste Werte und Pfade
-    state.js               gemeinsamer Zustand (Hauptfenster, Tray)
-    settings.js            Einstellungen laden/speichern
-    events.js              Ereignisse zwischen den Modulen
-    session.js             Browser-Sitzung: Kennung, Berechtigungen, Downloads
-    user-agent.js          Browser-Kennung
-    tray.js                Symbol im Infobereich
-    windows-integration.js Verknüpfungen, Anmeldung als Mailprogramm
-    window/                Hauptfenster, Verhalten der Gmail-Fenster, Ungelesen-Anzeige
-    menus/                 Rechtsklick-Menü, Gmail-Menüs als Windows-Menüs, App-Menü
-    navigation/            welche Links in der App bleiben
-    login/                 Google-Anmeldung über ein Edge-Fenster
-    mailto/                E-Mail-Links → ausgefüllter Gmail-Entwurf
-  preload/                 läuft in der Gmail-Seite; wird zu out/preload.js gebündelt
-    index.js               Brücke zur App (window.postfachApp)
-    page/                  Menü-Brücke, Benachrichtigungen, ⋮-Knöpfe
-  pages/                   eigene Seiten (Anmeldung, offline)
-assets/                    Symbole
+npm start        # testen
+npm run dist     # baut dist\Postfach-Setup-….exe und dist\Postfach-…-Windows.zip
 ```
