@@ -8,6 +8,7 @@
 const { app, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const { execFile } = require('child_process');
 const { APP_ID, APP_EXE } = require('./config');
 const { settings, save: saveSettings } = require('./settings');
 
@@ -56,14 +57,22 @@ function removeOldOwnShortcuts() {
 
 // An die Taskleiste angeheftete Postfach-Symbole auf diese .exe umstellen
 function retargetPinnedShortcuts() {
+  let changed = false;
   let files = [];
   try { files = fs.readdirSync(pinnedDir()).filter((f) => f.toLowerCase().endsWith('.lnk')); } catch (e) { return; }
   for (const f of files) {
     const lnk = path.join(pinnedDir(), f);
     const info = readLink(lnk);
     if (!info || !/postfach/i.test(path.basename(info.target || '')) || sameFile(info.target, APP_EXE)) continue;
-    try { shell.writeShortcutLink(lnk, 'update', shortcutOptions()); } catch (e) { /* egal */ }
+    try { changed = shell.writeShortcutLink(lnk, 'replace', shortcutOptions()) || changed; } catch (e) { /* egal */ }
   }
+  // Windows merkt sich Symbole im Icon-Cache – ohne Auffrischen bleibt das alte (leere) Symbol stehen
+  if (changed) refreshIconCache();
+}
+
+function refreshIconCache() {
+  const exe = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'ie4uinit.exe');
+  execFile(exe, ['-show'], { windowsHide: true }, () => {});
 }
 
 function ensureShortcuts() {
