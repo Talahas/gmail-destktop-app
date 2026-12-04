@@ -28,7 +28,10 @@ Code-Kommentare und UI-Texte ebenfalls auf Deutsch.
   Tray „Kalender öffnen“ / Strg+Umschalt+K → Kalender im Hauptfenster.
   `apps-launcher.js`: Google-Apps-Menü (Iframe `ogs.google.com/…/widget/app`) per
   `webFrameMain.executeJavaScript` filtern; Auswahl `settings.launcherApps` (Standard Gmail,
-  Kalender, Kontakte; `null` = alle), änderbar im Tray „Apps im Google-Apps-Menü“
+  Kalender, Kontakte; `null` = alle), änderbar im Tray „Apps im Google-Apps-Menü“.
+  `dark-apps.js`: Google Kontakte hat kein dunkles Design → Farben invertieren (auch als Iframe
+  in der Gmail-Seitenleiste), Tray „Kontakte dunkel darstellen“ (`settings.darkContacts`).
+  Normaler Klick auf Gmail aus anderer App / Apps-Menü → im selben Fenster (kein Pop-up)
 - `src/main/menus/` – nativer Menü-Bridge (Gmail-Webmenüs → Electron `Menu.popup`)
 - `src/main/login/` – Google-Anmeldung über Edge (siehe unten)
 - `src/main/mailto/` – mailto → Gmail-Inline-„Neue Nachricht“ befüllen

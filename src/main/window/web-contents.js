@@ -13,10 +13,13 @@ const {
 } = require('../navigation/urls');
 const { openAppWindow } = require('./app-window');
 const { watchLauncher } = require('./apps-launcher');
+const { watchDarkApps } = require('./dark-apps');
 
 // Mittelklick, Strg+Klick (Hintergrund-Tab), Umschalt+Klick (neues Fenster) und Pop-ups
 // mit eigener Fenstergröße → neues Fenster; normaler Klick → im selben Fenster
 const NEW_WINDOW_DISPOSITIONS = new Set(['background-tab', 'new-window', 'new-popup']);
+const isGmail = (raw) => { const u = parseUrl(raw); return !!u && u.protocol === 'https:' && u.hostname === 'mail.google.com'; };
+const isLauncher = (raw) => { const u = parseUrl(raw); return !!u && u.hostname === 'ogs.google.com'; };
 
 function wireWebContents(wc) {
   // Anmeldeseiten abfangen und stattdessen das Anmeldefenster (Edge) öffnen
@@ -50,6 +53,8 @@ function wireWebContents(wc) {
 
   // Google-Apps-Menü auf die ausgewählten Apps beschränken
   watchLauncher(wc);
+  // Google Kontakte hat kein eigenes dunkles Design
+  watchDarkApps(wc);
 
   wc.on('dom-ready', () => {
     if (!wc.getURL().startsWith('https://mail.google.com/')) return;
@@ -61,7 +66,7 @@ function wireWebContents(wc) {
     buildContextMenu(wc, params).popup({ window: win });
   });
 
-  wc.setWindowOpenHandler(({ url, disposition }) => handleWindowOpen(wc, url, disposition));
+  wc.setWindowOpenHandler(({ url, disposition, referrer }) => handleWindowOpen(wc, url, disposition, referrer));
   wc.on('did-create-window', (child) => {
     child.setMenuBarVisibility(false);
     wireWebContents(child.webContents);
@@ -71,7 +76,7 @@ function wireWebContents(wc) {
 // Neue Fenster: Gmail-Pop-ups bleiben in der App, Google-Apps öffnen bei normalem Klick im
 // selben Fenster und bei Mittelklick in einem neuen Fenster, Anhänge werden geladen,
 // alles andere öffnet im Standardbrowser
-function handleWindowOpen(wc, url, disposition) {
+function handleWindowOpen(wc, url, disposition, referrer) {
   const target = unwrapGoogleRedirect(url);
   const u = parseUrl(target);
   if (isInteractiveLogin(target)) {
@@ -80,6 +85,14 @@ function handleWindowOpen(wc, url, disposition) {
   }
   if (u && hostIs(u, 'googleusercontent.com') && /disp=attd|download|attachment/i.test(target)) {
     wc.downloadURL(target);
+    return { action: 'deny' };
+  }
+  // Normaler Klick auf Gmail aus einer anderen Google-App oder aus dem Apps-Menü: im selben
+  // Fenster zurück zu Gmail. Gmails eigene Fenster (Original anzeigen, Entwurf-Pop-up …)
+  // öffnen weiter als Pop-up.
+  if (isGmail(target) && !NEW_WINDOW_DISPOSITIONS.has(disposition) &&
+      (!isGmail(wc.getURL()) || isLauncher(referrer && referrer.url))) {
+    wc.loadURL(target);
     return { action: 'deny' };
   }
   if (isGoogleApp(target)) {
