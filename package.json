@@ -1,0 +1,47 @@
+{
+  "name": "postfach",
+  "productName": "Postfach",
+  "version": "1.0.15",
+  "description": "Eigenständige Desktop-App für Gmail",
+  "main": "main.js",
+  "author": "Postfach",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --x64"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "de.postfach.gmail",
+    "productName": "Postfach",
+    "copyright": "Postfach",
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "offline.html",
+      "login.js",
+      "login.html",
+      "assets/**"
+    ],
+    "protocols": [
+      {
+        "name": "E-Mail",
+        "schemes": ["mailto"]
+      }
+    ],
+    "win": {
+      "target": [
+        { "target": "zip", "arch": ["x64"] }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "Postfach-${version}-Windows.${ext}"
+    }
+  }
+}

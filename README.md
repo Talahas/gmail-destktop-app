@@ -1,0 +1,50 @@
+# Postfach – Gmail als eigenständige Windows-App
+
+## Installieren
+1. `Postfach-1.0.0-Windows.zip` entpacken, z. B. nach `C:\Users\<Name>\AppData\Local\Postfach`
+   (oder `C:\Programme\Postfach`). Der Ordner muss dort bleiben.
+2. `Postfach.exe` starten. Windows zeigt evtl. „Der Computer wurde durch Windows geschützt“
+   (die App ist nicht signiert) → „Weitere Informationen“ → „Trotzdem ausführen“.
+3. Beim ersten Start legt Postfach eine Verknüpfung im Startmenü und auf dem Desktop an.
+4. Anmelden: Google erlaubt die Anmeldung nicht in App-Fenstern. Postfach öffnet dafür ein
+   ganz normales Microsoft-Edge-Fenster mit eigenem Profil (nur für Postfach). Dort bei Google
+   anmelden, bis Gmail zu sehen ist, dann in Postfach auf „Weiter“ klicken. Nach ca. 30 Sekunden
+   schließt sich Edge und Postfach übernimmt die Anmeldung.
+   Tipp: In diesem Edge-Fenster kann man die Bitwarden-Erweiterung installieren – dann klappt
+   dort auch der Passkey aus Bitwarden, ohne Windows Hello.
+   Tray-Menü → „Neu anmelden …“ startet die Anmeldung jederzeit von vorn.
+
+## Funktionen
+- Echtes Gmail: Suche, Labels, Filter, Gemini-Seitenleiste, Chat, Tastenkürzel, mehrere Konten
+- Eigenes Rechtsklick-Menü (Kopieren/Einfügen, Rechtschreibvorschläge, Links, Bilder, „In Gmail suchen“)
+- Gmails Menüs erscheinen als echte Windows-Menüs (Rechtsklick auf Mails, ⋮- und „Mehr“-Knöpfe);
+  Rechtsklick auf ein Label in der Seitenleiste öffnet direkt dessen Optionen
+  (die ⋮-Knöpfe in der Seitenleiste sind deshalb ausgeblendet).
+  Menüs mit Suchfeld oder Farbauswahl bleiben in Gmail-Optik.
+- Links aus Mails öffnen im Standardbrowser
+- Symbol im Infobereich mit Ungelesen-Anzeige, Zahl auf dem Taskleistensymbol
+- Schließen = läuft im Infobereich weiter (abschaltbar), „Mit Windows starten“ im Tray-Menü
+- Windows-Benachrichtigungen bei neuen Mails (in Gmail: Einstellungen → Allgemein →
+  Desktop-Benachrichtigungen → „Benachrichtigungen für neue E-Mails aktivieren“)
+- Als Standard-Mailprogramm nutzbar (Tray-Menü → „Als Standard-Mailprogramm festlegen …“);
+  E-Mail-Links öffnen das normale Gmail-Entwurfsfenster mit Empfänger, Betreff und Text
+- Fenstergröße und Zoom werden gemerkt
+
+## Tastenkürzel
+Strg+N neue Mail · Strg+R neu laden · Strg+Plus/Minus/0 Zoom · F11 Vollbild ·
+Alt+←/→ zurück/vor · Strg+P drucken · Strg+Q beenden · Alt blendet das Menü ein.
+Alle Gmail-Tastenkürzel funktionieren wie gewohnt.
+
+## Deinstallieren
+Postfach beenden, Ordner löschen, Verknüpfungen in Startmenü/Desktop löschen.
+Anmeldedaten liegen in `%APPDATA%\Postfach` (das Anmelde-Profil in `%APPDATA%\Postfach\Anmeldung`).
+
+## Selbst bauen / anpassen
+Node.js installieren, dann im Projektordner:
+```
+npm install
+npm start        # testen
+npm run dist     # baut dist\Postfach-…-Windows.zip
+```
+Unter Windows lässt sich in `package.json` als Ziel auch `"nsis"` eintragen, dann
+entsteht ein richtiger Installer.

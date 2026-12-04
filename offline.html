@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Postfach – keine Verbindung</title>
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    margin: 0; height: 100vh; display: flex; align-items: center; justify-content: center;
+    font-family: "Segoe UI", system-ui, sans-serif; background: #f4f6fa; color: #1f2937;
+  }
+  @media (prefers-color-scheme: dark) { body { background: #16181d; color: #e5e7eb; } }
+  .box { text-align: center; max-width: 420px; padding: 24px; }
+  h1 { font-size: 20px; font-weight: 600; margin: 16px 0 8px; }
+  p { margin: 0 0 20px; opacity: .75; line-height: 1.5; }
+  button {
+    font: inherit; padding: 9px 20px; border-radius: 8px; border: 0; cursor: pointer;
+    background: #2457d6; color: #fff;
+  }
+  small { display: block; margin-top: 14px; opacity: .55; }
+</style>
+</head>
+<body>
+  <div class="box">
+    <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>
+    </svg>
+    <h1>Keine Verbindung zu Gmail</h1>
+    <p>Prüfe deine Internetverbindung. Postfach versucht es automatisch erneut.</p>
+    <button id="retry">Erneut versuchen</button>
+    <small id="count"></small>
+  </div>
+<script>
+  const target = 'https://mail.google.com/mail/u/0/';
+  const go = () => { location.href = target; };
+  document.getElementById('retry').addEventListener('click', go);
+  let s = 15;
+  const c = document.getElementById('count');
+  setInterval(() => { s--; c.textContent = `Neuer Versuch in ${s} s`; if (s <= 0) go(); }, 1000);
+</script>
+</body>
+</html>

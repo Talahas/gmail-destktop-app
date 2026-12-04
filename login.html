@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Postfach – Anmeldung</title>
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    margin: 0; height: 100vh; display: flex; align-items: center; justify-content: center;
+    font-family: "Segoe UI", system-ui, sans-serif; background: #f4f6fa; color: #1f2937;
+  }
+  @media (prefers-color-scheme: dark) { body { background: #16181d; color: #e5e7eb; } }
+  .box { text-align: center; max-width: 500px; padding: 24px; }
+  ol { text-align: left; margin: 0 0 22px; padding-left: 22px; line-height: 1.55; }
+  ol li { margin-bottom: 6px; }
+  .tip { font-size: 13px; opacity: .7; margin-top: 22px; text-align: left; line-height: 1.5; }
+  img { width: 64px; height: 64px; }
+  h1 { font-size: 20px; font-weight: 600; margin: 16px 0 8px; }
+  p { margin: 0 0 20px; opacity: .78; line-height: 1.5; }
+  .row { display: flex; gap: 10px; justify-content: center; }
+  button {
+    font: inherit; padding: 9px 18px; border-radius: 8px; border: 0; cursor: pointer;
+    background: #2457d6; color: #fff;
+  }
+  button.secondary { background: transparent; color: inherit; border: 1px solid #8a93a3; }
+  .spinner {
+    width: 22px; height: 22px; margin: 0 auto 18px; border-radius: 50%;
+    border: 3px solid #8a93a355; border-top-color: #2457d6; animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+  <div class="box">
+    <img src="assets/icon.png" alt="">
+    <h1 id="title"></h1>
+    <p id="text"></p>
+    <ol id="steps" hidden>
+      <li>Ein Microsoft-Edge-Fenster ist aufgegangen. Melde dich dort ganz normal bei Google an.</li>
+      <li>Sobald du dort Gmail siehst, klicke hier auf <b>Weiter</b>.</li>
+      <li>Nach ca. 30 Sekunden schließt sich das Edge-Fenster und Postfach zeigt dein Postfach an.</li>
+    </ol>
+    <div class="spinner" id="spinner" hidden></div>
+    <div class="row">
+      <button id="finish" hidden>Weiter</button>
+      <button id="start" hidden>Anmelden</button>
+      <button id="cancel" class="secondary" hidden>Abbrechen</button>
+    </div>
+    <p class="tip" id="detail" hidden></p>
+    <p class="tip" id="tip" hidden>Tipp: In diesem Edge-Fenster kannst du die Bitwarden-Erweiterung aus dem Edge-Add-on-Store
+      installieren. Dann funktioniert dort auch dein Passkey aus Bitwarden – ganz ohne Windows Hello.
+      Das Edge-Profil gehört nur zu Postfach und bleibt erhalten.</p>
+  </div>
+<script>
+  const params = new URLSearchParams(location.search);
+  const state = params.get('state') || 'waiting';
+  const $ = (id) => document.getElementById(id);
+  const texts = {
+    waiting: ['Bei Google anmelden', ''],
+    harvesting: ['Anmeldung wird übernommen …', ''],
+    saving: ['Anmeldung wird gespeichert …',
+      'Edge braucht einen Moment, bis die Anmeldung gespeichert ist. Bitte das Edge-Fenster noch offen lassen – es schließt sich gleich von selbst.'],
+    notsignedin: ['Keine Anmeldung gefunden',
+      'Im Edge-Fenster war keine Google-Anmeldung zu finden. Bitte erst dort anmelden, bis Gmail zu sehen ist.'],
+    closed: ['Anmeldung nicht abgeschlossen',
+      'Das Anmeldefenster wurde geschlossen, bevor die Anmeldung fertig war.'],
+    timeout: ['Anmeldung abgebrochen', 'Die Anmeldung hat zu lange gedauert.'],
+    nobrowser: ['Kein passender Browser gefunden',
+      'Für die Google-Anmeldung braucht Postfach Microsoft Edge oder Google Chrome. Edge ist normalerweise in Windows enthalten.'],
+    error: ['Anmeldung fehlgeschlagen', 'Die Anmeldung aus dem Edge-Fenster konnte nicht übernommen werden.'],
+    signedout: ['Abgemeldet', 'Du bist abgemeldet.'],
+  };
+  const [title, text] = texts[state] || texts.error;
+  if (params.get('msg')) {
+    $('detail').hidden = false;
+    $('detail').textContent = `Details: ${params.get('msg')}` + (params.get('log') ? ` – Protokoll: ${params.get('log')}` : '');
+  }
+  $('title').textContent = title;
+  $('text').textContent = text;
+  if (state === 'waiting') {
+    $('text').hidden = true;
+    $('steps').hidden = false;
+    $('tip').hidden = false;
+    $('finish').hidden = false;
+    $('cancel').hidden = false;
+  } else if (state === 'saving') {
+    $('spinner').hidden = false;
+    $('cancel').hidden = false;
+    let left = parseInt(params.get('secs') || '30', 10);
+    const c = document.createElement('p');
+    c.style.marginTop = '0';
+    $('spinner').after(c);
+    const tick = () => { c.textContent = left > 0 ? `noch ca. ${left} s` : 'gleich fertig …'; left--; };
+    tick(); setInterval(tick, 1000);
+  } else if (state === 'harvesting') {
+    $('text').hidden = true;
+    $('spinner').hidden = false;
+  } else {
+    $('start').hidden = false;
+    $('start').textContent = state === 'signedout' ? 'Anmelden' : 'Erneut anmelden';
+  }
+  $('start').onclick = () => window.postfachApp && window.postfachApp.startLogin();
+  $('finish').onclick = () => {
+    $('finish').disabled = true;
+    window.postfachApp && window.postfachApp.finishLogin();
+  };
+  $('cancel').onclick = () => window.postfachApp && window.postfachApp.cancelLogin();
+</script>
+</body>
+</html>
