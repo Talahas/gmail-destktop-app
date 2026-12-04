@@ -6,6 +6,8 @@ const fs = require('fs');
 const defaults = {
   bounds: { width: 1280, height: 860 },
   maximized: false,
+  calendarBounds: { width: 1200, height: 820 },
+  calendarMaximized: false,
   zoom: 1,
   closeToTray: true,
   trayHintShown: false,

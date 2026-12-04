@@ -1,5 +1,5 @@
-// Verhalten aller Gmail-Fenster (Hauptfenster und Pop-ups wie „Entwurf in neuem Fenster“):
-// Anmeldung abfangen, eigenes Rechtsklick-Menü, Links nach außen, Downloads, CSS
+// Verhalten aller Gmail-Fenster (Hauptfenster, Kalender und Pop-ups wie „Entwurf in neuem Fenster“):
+// Anmeldung abfangen, eigenes Rechtsklick-Menü, Links nach außen, Kalender, Downloads, CSS
 const { BrowserWindow } = require('electron');
 const state = require('../state');
 const events = require('../events');
@@ -9,8 +9,14 @@ const { gmailWebPreferences } = require('./web-preferences');
 const { buildContextMenu } = require('../menus/context-menu');
 const { isInteractiveLogin } = require('../login/login-urls');
 const {
-  parseUrl, hostIs, unwrapGoogleRedirect, isInternal, openExternal,
+  parseUrl, hostIs, unwrapGoogleRedirect, isInternal, isCalendar, openExternal,
 } = require('../navigation/urls');
+const { openCalendar, isCalendarWindow } = require('./calendar-window');
+
+const isGmail = (url) => {
+  const u = parseUrl(url);
+  return !!u && u.protocol === 'https:' && hostIs(u, 'mail.google.com');
+};
 
 function wireWebContents(wc) {
   // Anmeldeseiten abfangen und stattdessen das Anmeldefenster (Edge) öffnen
@@ -30,6 +36,21 @@ function wireWebContents(wc) {
   });
   wc.on('will-navigate', (e, url) => {
     if (interceptLogin(url)) { e.preventDefault(); return; }
+    const target = unwrapGoogleRedirect(url);
+    if (isCalendar(target)) {
+      // Im Kalender-Fenster normal weiter, sonst Kalender-Fenster öffnen
+      if (isCalendarWindow(wc) && target === url) return;
+      e.preventDefault();
+      openCalendar(target);
+      return;
+    }
+    if (isCalendarWindow(wc) && isGmail(url)) {
+      // Gmail-Link im Kalender → im Hauptfenster öffnen, Kalender bleibt Kalender
+      e.preventDefault();
+      require('./main-window').showWindow();
+      state.mainWindow?.webContents.loadURL(url);
+      return;
+    }
     if (!isInternal(url)) {
       e.preventDefault();
       openExternal(url);
@@ -53,8 +74,8 @@ function wireWebContents(wc) {
   });
 }
 
-// Neue Fenster: Gmail-Pop-ups bleiben in der App, Anhänge werden geladen, alles andere
-// öffnet im Standardbrowser
+// Neue Fenster: Gmail-Pop-ups bleiben in der App, Google Kalender öffnet im Kalender-Fenster,
+// Anhänge werden geladen, alles andere öffnet im Standardbrowser
 function handleWindowOpen(wc, url) {
   const target = unwrapGoogleRedirect(url);
   const u = parseUrl(target);
@@ -64,6 +85,10 @@ function handleWindowOpen(wc, url) {
   }
   if (u && hostIs(u, 'googleusercontent.com') && /disp=attd|download|attachment/i.test(target)) {
     wc.downloadURL(target);
+    return { action: 'deny' };
+  }
+  if (isCalendar(target)) {
+    openCalendar(target);
     return { action: 'deny' };
   }
   if (isInternal(target) || url === 'about:blank' || url === '') {

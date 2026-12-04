@@ -20,7 +20,9 @@ Code-Kommentare und UI-Texte ebenfalls auf Deutsch.
   `Uninstall Postfach.exe` neben der .exe (dann legt der Installer die Verknüpfungen an)
 - `src/main/windows-integration.js` – Registrierung als Mailprogramm (HKCU, `Postfach.mailto`)
 - `src/main/window/` – Hauptfenster, `placement.js` (Fenster zurück auf sichtbaren Monitor),
-  `injected-css.js`, Ungelesen-Badge
+  `injected-css.js`, Ungelesen-Badge, `calendar-window.js` (Google Kalender im eigenen
+  App-Fenster, gleiche Session; Links auf calendar.google.com landen dort statt im Browser,
+  Tray „Kalender öffnen“, Strg+Umschalt+K)
 - `src/main/menus/` – nativer Menü-Bridge (Gmail-Webmenüs → Electron `Menu.popup`)
 - `src/main/login/` – Google-Anmeldung über Edge (siehe unten)
 - `src/main/mailto/` – mailto → Gmail-Inline-„Neue Nachricht“ befüllen

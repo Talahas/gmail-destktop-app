@@ -31,7 +31,11 @@
     <small id="count"></small>
   </div>
 <script>
-  const target = 'https://mail.google.com/mail/u/0/';
+  // Im Kalender-Fenster wird ?ziel=<Kalender-Adresse> mitgegeben
+  const ziel = new URLSearchParams(location.search).get('ziel');
+  const isCal = !!ziel && /^https:\/\/calendar\.google\.com\//.test(ziel);
+  const target = isCal ? ziel : 'https://mail.google.com/mail/u/0/';
+  if (isCal) document.querySelector('h1').textContent = 'Keine Verbindung zu Google Kalender';
   const go = () => { location.href = target; };
   document.getElementById('retry').addEventListener('click', go);
   let s = 15;

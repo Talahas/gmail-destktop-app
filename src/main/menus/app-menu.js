@@ -4,6 +4,7 @@ const { HOME_URL, COMPOSE_URL } = require('../config');
 const state = require('../state');
 const { settings, save: saveSettings } = require('../settings');
 const { showWindow } = require('../window/main-window');
+const { openCalendar } = require('../window/calendar-window');
 
 const focused = () => BrowserWindow.getFocusedWindow()?.webContents;
 
@@ -58,6 +59,7 @@ function buildAppMenu() {
       label: 'Ansicht',
       submenu: [
         { label: 'Posteingang', accelerator: 'CmdOrCtrl+Shift+H', click: () => state.mainWindow?.webContents.loadURL(HOME_URL) },
+        { label: 'Kalender', accelerator: 'CmdOrCtrl+Shift+K', click: () => openCalendar() },
         { label: 'Neu laden', accelerator: 'CmdOrCtrl+R', click: () => focused()?.reload() },
         { label: 'Neu laden (ohne Cache)', accelerator: 'CmdOrCtrl+Shift+R', click: () => focused()?.reloadIgnoringCache() },
         { label: 'Zurück', accelerator: 'Alt+Left', click: goBack },

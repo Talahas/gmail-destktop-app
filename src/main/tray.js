@@ -7,6 +7,7 @@ const events = require('./events');
 const { settings, save: saveSettings } = require('./settings');
 const { showWindow } = require('./window/main-window');
 const { newMail, quit } = require('./menus/app-menu');
+const { openCalendar } = require('./window/calendar-window');
 const { openDefaultAppsSettings } = require('./windows-integration');
 
 const loginItem = { path: APP_EXE, args: ['--hidden'] };
@@ -19,6 +20,7 @@ function buildTrayMenu() {
   return Menu.buildFromTemplate([
     { label: 'Postfach öffnen', click: showWindow },
     { label: 'Neue E-Mail schreiben', click: newMail },
+    { label: 'Kalender öffnen', click: () => openCalendar() },
     { type: 'separator' },
     {
       label: 'Mit Windows starten',

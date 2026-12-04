@@ -28,6 +28,13 @@ function isInternal(raw) {
       /^\/(accounts|signin|ServiceLogin|sorry|setgmail|intl)/i.test(u.pathname)) return true;
   return false;
 }
+// Google Kalender (auch die alte Adresse google.com/calendar) öffnet im Kalender-Fenster
+function isCalendar(raw) {
+  const u = parseUrl(raw);
+  if (!u || u.protocol !== 'https:') return false;
+  if (hostIs(u, 'calendar.google.com')) return true;
+  return hostIs(u, 'google.com') && /^\/calendar(\/|$)/i.test(u.pathname);
+}
 function openExternal(raw) {
   const target = unwrapGoogleRedirect(raw);
   const u = parseUrl(target);
@@ -36,4 +43,6 @@ function openExternal(raw) {
   }
 }
 
-module.exports = { parseUrl, hostIs, unwrapGoogleRedirect, isInternal, openExternal };
+module.exports = {
+  parseUrl, hostIs, unwrapGoogleRedirect, isInternal, isCalendar, openExternal,
+};
