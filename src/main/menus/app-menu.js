@@ -4,7 +4,7 @@ const { HOME_URL, COMPOSE_URL } = require('../config');
 const state = require('../state');
 const { settings, save: saveSettings } = require('../settings');
 const { showWindow } = require('../window/main-window');
-const { CALENDAR_URL } = require('../window/calendar-window');
+const { CALENDAR_URL } = require('../navigation/urls');
 
 const focused = () => BrowserWindow.getFocusedWindow()?.webContents;
 

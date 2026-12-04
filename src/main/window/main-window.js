@@ -10,6 +10,7 @@ const { gmailWebPreferences } = require('./web-preferences');
 const { wireWebContents } = require('./web-contents');
 const { unreadFromTitle, updateUnread } = require('./unread');
 const { visibleBounds, bringOnScreen } = require('./placement');
+const { isGoogleApp } = require('../navigation/urls');
 
 function createMainWindow(startHidden) {
   const win = new BrowserWindow({
@@ -40,15 +41,15 @@ function createMainWindow(startHidden) {
   wc.on('did-fail-load', (_e, code, _desc, url, isMainFrame) => {
     // -3 = abgebrochen (normal bei Weiterleitungen)
     if (isMainFrame && code !== -3 && !url.startsWith('file:')) {
-      // Kalender im Hauptfenster → nach der Verbindung wieder zum Kalender
-      const query = url.startsWith('https://calendar.google.com/') ? { ziel: url } : {};
+      // Google-App im Hauptfenster → nach der Verbindung wieder dorthin
+      const query = isGoogleApp(url) ? { ziel: url } : {};
       wc.loadFile(path.join(paths.pages, 'offline.html'), { query });
     }
   });
 
   win.on('page-title-updated', (e, title) => {
     e.preventDefault();
-    // Nur Gmail liefert die Ungelesen-Zahl; im Kalender den letzten Stand behalten
+    // Nur Gmail liefert die Ungelesen-Zahl; in anderen Google-Apps den letzten Stand behalten
     if (!wc.getURL().startsWith('https://mail.google.com/')) { win.setTitle('Postfach'); return; }
     const unread = unreadFromTitle(title);
     win.setTitle(unread ? `Postfach (${unread})` : 'Postfach');

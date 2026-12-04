@@ -1,7 +1,8 @@
 // Eigenes Rechtsklick-Menü (ersetzt das Browser-Menü)
 const { Menu, shell, clipboard } = require('electron');
 const { HOME_URL } = require('../config');
-const { unwrapGoogleRedirect, openExternal } = require('../navigation/urls');
+const { unwrapGoogleRedirect, isGoogleApp, openExternal } = require('../navigation/urls');
+const { openAppWindow } = require('../window/app-window');
 const events = require('../events');
 
 function buildContextMenu(wc, p) {
@@ -27,6 +28,7 @@ function buildContextMenu(wc, p) {
       t.push({ label: 'E-Mail-Adresse kopieren', click: () => clipboard.writeText(addr) });
       t.push({ label: 'Neue E-Mail an diese Adresse', click: () => events.emit('mailto:open', link) });
     } else {
+      if (isGoogleApp(link)) t.push({ label: 'In neuem Fenster öffnen', click: () => openAppWindow(link) });
       t.push({ label: 'Link im Browser öffnen', click: () => openExternal(link) });
       t.push({ label: 'Link-Adresse kopieren', click: () => clipboard.writeText(link) });
     }

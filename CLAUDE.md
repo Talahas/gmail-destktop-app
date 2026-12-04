@@ -20,10 +20,12 @@ Code-Kommentare und UI-Texte ebenfalls auf Deutsch.
   `Uninstall Postfach.exe` neben der .exe (dann legt der Installer die Verknüpfungen an)
 - `src/main/windows-integration.js` – Registrierung als Mailprogramm (HKCU, `Postfach.mailto`)
 - `src/main/window/` – Hauptfenster, `placement.js` (Fenster zurück auf sichtbaren Monitor),
-  `injected-css.js`, Ungelesen-Badge, `calendar-window.js`. Google Kalender bleibt in der
-  App (gleiche Session): normaler Klick → im selben Fenster, Mittel-/Strg-/Umschalt-Klick
-  (`disposition` background-tab/new-window) → neues Kalender-Fenster. Ungelesen-Zahl nur aus
-  Gmail-Titeln. Tray „Kalender öffnen“ / Strg+Umschalt+K → Kalender im Hauptfenster
+  `injected-css.js`, Ungelesen-Badge, `app-window.js`. Google-Apps (`isGoogleApp` in
+  `navigation/urls.js`: *.google.com/.de, YouTube; ohne Gmail/Anmeldung/`/url`) bleiben in der
+  App (gleiche Session): normaler Klick → im selben Fenster, Mittel-/Strg-/Umschalt-Klick und
+  Pop-ups (`disposition` background-tab/new-window/new-popup) → neues App-Fenster; Rechtsklick
+  auf Link → „In neuem Fenster öffnen“. Ungelesen-Zahl nur aus Gmail-Titeln.
+  Tray „Kalender öffnen“ / Strg+Umschalt+K → Kalender im Hauptfenster
 - `src/main/menus/` – nativer Menü-Bridge (Gmail-Webmenüs → Electron `Menu.popup`)
 - `src/main/login/` – Google-Anmeldung über Edge (siehe unten)
 - `src/main/mailto/` – mailto → Gmail-Inline-„Neue Nachricht“ befüllen

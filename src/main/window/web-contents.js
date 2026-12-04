@@ -1,5 +1,5 @@
-// Verhalten aller Gmail-Fenster (Hauptfenster, Kalender und Pop-ups wie „Entwurf in neuem Fenster“):
-// Anmeldung abfangen, eigenes Rechtsklick-Menü, Links nach außen, Kalender, Downloads, CSS
+// Verhalten aller Fenster (Hauptfenster, Google-Apps und Pop-ups wie „Entwurf in neuem Fenster“):
+// Anmeldung abfangen, eigenes Rechtsklick-Menü, Google-Apps, Links nach außen, Downloads, CSS
 const { BrowserWindow } = require('electron');
 const state = require('../state');
 const events = require('../events');
@@ -9,12 +9,13 @@ const { gmailWebPreferences } = require('./web-preferences');
 const { buildContextMenu } = require('../menus/context-menu');
 const { isInteractiveLogin } = require('../login/login-urls');
 const {
-  parseUrl, hostIs, unwrapGoogleRedirect, isInternal, isCalendar, openExternal,
+  parseUrl, hostIs, unwrapGoogleRedirect, isInternal, isGoogleApp, openExternal,
 } = require('../navigation/urls');
-const { openCalendarWindow } = require('./calendar-window');
+const { openAppWindow } = require('./app-window');
 
-// Mittelklick, Strg+Klick (Hintergrund-Tab) und Umschalt+Klick (neues Fenster)
-const NEW_WINDOW_DISPOSITIONS = new Set(['background-tab', 'new-window']);
+// Mittelklick, Strg+Klick (Hintergrund-Tab), Umschalt+Klick (neues Fenster) und Pop-ups
+// mit eigener Fenstergröße → neues Fenster; normaler Klick → im selben Fenster
+const NEW_WINDOW_DISPOSITIONS = new Set(['background-tab', 'new-window', 'new-popup']);
 
 function wireWebContents(wc) {
   // Anmeldeseiten abfangen und stattdessen das Anmeldefenster (Edge) öffnen
@@ -35,8 +36,8 @@ function wireWebContents(wc) {
   wc.on('will-navigate', (e, url) => {
     if (interceptLogin(url)) { e.preventDefault(); return; }
     const target = unwrapGoogleRedirect(url);
-    if (isCalendar(target)) {
-      // Normaler Klick auf den Kalender: im selben Fenster dorthin wechseln
+    if (isGoogleApp(target)) {
+      // Normaler Klick auf eine Google-App: im selben Fenster dorthin wechseln
       if (target !== url) { e.preventDefault(); wc.loadURL(target); }
       return;
     }
@@ -63,7 +64,7 @@ function wireWebContents(wc) {
   });
 }
 
-// Neue Fenster: Gmail-Pop-ups bleiben in der App, Google Kalender öffnet bei normalem Klick im
+// Neue Fenster: Gmail-Pop-ups bleiben in der App, Google-Apps öffnen bei normalem Klick im
 // selben Fenster und bei Mittelklick in einem neuen Fenster, Anhänge werden geladen,
 // alles andere öffnet im Standardbrowser
 function handleWindowOpen(wc, url, disposition) {
@@ -77,8 +78,8 @@ function handleWindowOpen(wc, url, disposition) {
     wc.downloadURL(target);
     return { action: 'deny' };
   }
-  if (isCalendar(target)) {
-    if (NEW_WINDOW_DISPOSITIONS.has(disposition)) openCalendarWindow(target);
+  if (isGoogleApp(target)) {
+    if (NEW_WINDOW_DISPOSITIONS.has(disposition)) openAppWindow(target);
     else wc.loadURL(target);
     return { action: 'deny' };
   }

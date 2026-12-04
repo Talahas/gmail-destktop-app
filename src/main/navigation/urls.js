@@ -28,12 +28,21 @@ function isInternal(raw) {
       /^\/(accounts|signin|ServiceLogin|sorry|setgmail|intl)/i.test(u.pathname)) return true;
   return false;
 }
-// Google Kalender (auch die alte Adresse google.com/calendar) öffnet im Kalender-Fenster
-function isCalendar(raw) {
+// Google-Apps (Kalender, Drive, Docs, Keep, Fotos, Maps, Meet, YouTube …) bleiben in der App:
+// normaler Klick → im selben Fenster, Mittelklick → neues Fenster.
+// Gmail selbst und die Anmelde-/Hintergrundseiten laufen über isInternal und sind ausgenommen.
+const NOT_APP_HOSTS = ['mail.google.com', 'accounts.google.com', 'accounts.youtube.com',
+  'ogs.google.com', 'gds.google.com'];
+const CALENDAR_URL = 'https://calendar.google.com/calendar/u/0/r';
+function isGoogleApp(raw) {
   const u = parseUrl(raw);
   if (!u || u.protocol !== 'https:') return false;
-  if (hostIs(u, 'calendar.google.com')) return true;
-  return hostIs(u, 'google.com') && /^\/calendar(\/|$)/i.test(u.pathname);
+  if (!hostIs(u, 'google.com', 'google.de', 'youtube.com', 'youtu.be')) return false;
+  if (NOT_APP_HOSTS.some((h) => hostIs(u, h))) return false;
+  // Weiterleitungen (google.com/url) und Anmelde-/Einwilligungsseiten
+  if (hostIs(u, 'google.com', 'google.de') &&
+      /^\/(url|accounts|signin|ServiceLogin|sorry|setgmail|intl)(\/|$)/i.test(u.pathname)) return false;
+  return true;
 }
 function openExternal(raw) {
   const target = unwrapGoogleRedirect(raw);
@@ -44,5 +53,5 @@ function openExternal(raw) {
 }
 
 module.exports = {
-  parseUrl, hostIs, unwrapGoogleRedirect, isInternal, isCalendar, openExternal,
+  parseUrl, hostIs, unwrapGoogleRedirect, isInternal, isGoogleApp, openExternal, CALENDAR_URL,
 };
