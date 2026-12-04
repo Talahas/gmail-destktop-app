@@ -27,7 +27,8 @@ const DARK_CSS = [
 // Läuft in der Seite: nur einmal, nur wenn der Hintergrund hell ist und (bei eingebetteten
 // Ansichten) erst, wenn sie sichtbar groß sind – Seitenleisten werden oft verborgen vorgeladen.
 const INVERT_JS = `(() => {
-  if (window.__postfachDark || !document.body) return;
+  if (window.__postfachDark) return 'schon bearbeitet';
+  if (!document.body) return 'noch leer';
   window.__postfachDark = true;
   const opaque = (el) => {
     const m = getComputedStyle(el).backgroundColor.match(/[\\d.]+/g);
@@ -46,17 +47,20 @@ const INVERT_JS = `(() => {
     if (document.getElementById('postfach-dark')) return true;
     if (window !== window.top && (innerWidth < 200 || innerHeight < 200)) return false;
     const c = bg();
-    if ((0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) < 128) return true; // schon dunkel
+    if ((0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) < 128) { window.__postfachState = 'schon dunkel'; return true; }
     const s = document.createElement('style');
     s.id = 'postfach-dark';
     s.textContent = ${JSON.stringify(DARK_CSS)};
     (document.head || document.documentElement).appendChild(s);
+    window.__postfachState = 'umgefärbt';
     return true;
   };
   if (!tryApply()) {
     const onResize = () => { if (tryApply()) removeEventListener('resize', onResize); };
     addEventListener('resize', onResize);
+    return 'wartet, zu klein (' + innerWidth + 'x' + innerHeight + ')';
   }
+  return window.__postfachState;
 })()`;
 
 const host = (raw) => { try { return new URL(raw).hostname; } catch (e) { return ''; } };
@@ -74,8 +78,10 @@ function logFrame(text) {
   } catch (e) { /* egal */ }
 }
 
-function invert(frame) {
-  frame.executeJavaScript(INVERT_JS).catch(() => {});
+function invert(frame, label) {
+  frame.executeJavaScript(INVERT_JS)
+    .then((r) => { if (label) logFrame(`${label}: ${r}`); })
+    .catch((e) => { if (label) logFrame(`${label}: Fehler ${e && e.message}`); });
 }
 
 // Eingebettete Ansicht direkt in Gmail (Gemini-Seitenleiste, Kontakte, …): dunkel, wenn hell.
@@ -85,14 +91,47 @@ function onSubframe(wc, frame) {
   if (!frame || !frame.url || !frame.url.startsWith('https://')) return;
   const inGmail = host(wc.getURL()) === 'mail.google.com';
   const direct = frame.parent === wc.mainFrame;
-  if (!direct || host(frame.url) === 'mail.google.com') return;
   const u = frame.url.split(/[?#]/)[0];
+  if (!direct) { logFrame(`innen (nicht umgefärbt): ${u}`); return; }
   if (isContacts(frame.url) ? settings.darkContacts !== false : (inGmail && settings.darkMode !== false)) {
-    logFrame(`dunkel geprüft: ${u}`);
-    invert(frame);
+    invert(frame, u);
   } else {
     logFrame(`unverändert: ${u}`);
   }
+}
+
+// Fehlersuche: große helle Flächen direkt in der Gmail-Seite (nicht in Iframes) protokollieren,
+// z. B. falls eine Seitenleiste Teil von Gmail selbst ist. Färbt nichts um.
+const PROBE_JS = `(() => {
+  const out = [];
+  const light = (el) => {
+    const m = getComputedStyle(el).backgroundColor.match(/[\\d.]+/g);
+    if (!m || (m.length >= 4 && +m[3] === 0)) return false;
+    return 0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2] >= 200;
+  };
+  for (const el of document.querySelectorAll('body *')) {
+    const r = el.getBoundingClientRect();
+    if (r.width < 250 || r.height < 300 || !light(el)) continue;
+    if (el.parentElement && light(el.parentElement)) continue; // nur die äußerste helle Fläche
+    const cls = typeof el.className === 'string' ? el.className.trim().split(/\\s+/).slice(0, 4).join('.') : '';
+    out.push(el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (cls ? '.' + cls : '') +
+      (el.getAttribute('role') ? ' role=' + el.getAttribute('role') : '') +
+      (el.getAttribute('aria-label') ? ' aria-label="' + el.getAttribute('aria-label') + '"' : '') +
+      ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' @' + Math.round(r.left) + ',' + Math.round(r.top) +
+      ' iframes=' + el.querySelectorAll('iframe').length);
+    if (out.length >= 8) break;
+  }
+  return out;
+})()`;
+const probed = new Set();
+function probeGmail(wc) {
+  wc.mainFrame.executeJavaScript(PROBE_JS).then((list) => {
+    for (const line of list || []) {
+      if (probed.has(line)) continue;
+      probed.add(line);
+      logFrame(`helle Fläche in Gmail: ${line}`);
+    }
+  }).catch(() => {});
 }
 
 function watchDarkApps(wc) {
@@ -102,6 +141,15 @@ function watchDarkApps(wc) {
   };
   wc.on('dom-ready', main);
   wc.on('did-finish-load', main); // falls die Seite beim dom-ready noch ungestylt war
+  // Fehlersuche: in den ersten 3 Minuten alle 10 s nach hellen Flächen in Gmail schauen
+  wc.on('did-finish-load', () => {
+    if (host(wc.getURL()) !== 'mail.google.com' || settings.darkMode === false) return;
+    let n = 0;
+    const t = setInterval(() => {
+      if (wc.isDestroyed() || ++n > 18) { clearInterval(t); return; }
+      probeGmail(wc);
+    }, 10000);
+  });
   wc.on('did-frame-finish-load', (_e, isMainFrame, processId, routingId) => {
     if (!isMainFrame) onSubframe(wc, webFrameMain.fromId(processId, routingId));
   });
