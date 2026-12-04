@@ -1,7 +1,7 @@
 // Hauptfenster: erstellen, anzeigen, Größe merken, ins Infobereich schließen
 const { BrowserWindow } = require('electron');
 const path = require('path');
-const { HOME_URL, IS_WIN, paths } = require('../config');
+const { APP_ID, APP_EXE, HOME_URL, IS_WIN, paths } = require('../config');
 const state = require('../state');
 const events = require('../events');
 const { settings, save: saveSettings } = require('../settings');
@@ -26,6 +26,11 @@ function createMainWindow(startHidden) {
   });
   state.mainWindow = win;
   win.setMenuBarVisibility(false);
+  // Wird das laufende Fenster an die Taskleiste angeheftet, soll das Symbol diese .exe starten
+  // (bei der portablen Version sonst die Kopie im Temp-Ordner)
+  if (IS_WIN) {
+    win.setAppDetails({ appId: APP_ID, appIconPath: APP_EXE, relaunchCommand: `"${APP_EXE}"`, relaunchDisplayName: 'Postfach' });
+  }
 
   const wc = win.webContents;
   wireWebContents(wc);

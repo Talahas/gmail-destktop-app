@@ -8,7 +8,8 @@
 //   session.js     Browser-Sitzung (Kennung, Berechtigungen, Downloads)
 //   login/         Google-Anmeldung über ein Edge-Fenster
 //   mailto/        E-Mail-Links → ausgefüllter Gmail-Entwurf
-//   windows-integration.js  Verknüpfungen, Anmeldung als Mailprogramm
+//   shortcuts.js   Verknüpfungen (Startmenü, Desktop, Taskleiste)
+//   windows-integration.js  Anmeldung als Mailprogramm
 const { app, ipcMain, Menu } = require('electron');
 const path = require('path');
 const { APP_ID, IS_WIN } = require('./config');
@@ -22,7 +23,8 @@ const { watchDisplays } = require('./window/placement');
 const { buildAppMenu } = require('./menus/app-menu');
 const { showBridgedMenu } = require('./menus/native-menu');
 const { createTray } = require('./tray');
-const { ensureShortcuts, registerAsMailClient } = require('./windows-integration');
+const { registerAsMailClient } = require('./windows-integration');
+const { ensureShortcuts } = require('./shortcuts');
 const login = require('./login');
 const mailto = require('./mailto');
 
