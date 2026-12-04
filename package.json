@@ -41,19 +41,7 @@
     "win": {
       "target": [
         {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        },
-        {
           "target": "portable",
-          "arch": [
-            "x64"
-          ]
-        },
-        {
-          "target": "zip",
           "arch": [
             "x64"
           ]
@@ -61,15 +49,6 @@
       ],
       "icon": "build/icon.ico",
       "artifactName": "Postfach-${version}-Windows.${ext}"
-    },
-    "nsis": {
-      "oneClick": false,
-      "perMachine": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "shortcutName": "Postfach",
-      "artifactName": "Postfach-Setup-${version}.${ext}"
     },
     "portable": {
       "artifactName": "Postfach-Portable-${version}.${ext}"

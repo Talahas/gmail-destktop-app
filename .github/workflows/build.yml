@@ -1,11 +1,11 @@
 # Baut Postfach für Windows.
-# - Bei jedem Push auf main und bei Pull Requests: Installer, portable .exe und ZIP als
-#   Artefakt (Actions → Lauf auswählen → unten „Artifacts“).
+# - Bei jedem Push auf main und bei Pull Requests: die portable .exe als Artefakt
+#   (Actions → Lauf auswählen → unten „Artifacts“).
 # - Bei einem Versions-Tag (z. B. v1.0.16 oder v1.1.0-beta.1): Die Version der App wird aus
-#   dem Tag übernommen, und die drei Dateien werden als GitHub-Release veröffentlicht.
+#   dem Tag übernommen, und die portable .exe wird als GitHub-Release veröffentlicht.
 #   Tag per git:      git tag v1.0.16 && git push origin v1.0.16
 #   oder im Browser:  Releases → „Draft a new release“ → neuen Tag eintragen → Publish
-#                     (die Dateien werden dann an dieses Release angehängt)
+#                     (die .exe wird dann an dieses Release angehängt)
 # - Manuell: Actions → „Windows-Build“ → „Run workflow“.
 name: Windows-Build
 
@@ -52,16 +52,14 @@ jobs:
           npm version "$VERSION" --no-git-tag-version --allow-same-version
           echo "App-Version für diesen Build: $VERSION"
 
-      - name: Windows-Installer und ZIP bauen
+      - name: Portable .exe bauen
         run: npm run dist
 
       - name: Ergebnis als Artefakt hochladen
         uses: actions/upload-artifact@v7
         with:
           name: Postfach-Windows
-          path: |
-            dist/*.exe
-            dist/*.zip
+          path: dist/Postfach-Portable-*.exe
           if-no-files-found: error
           retention-days: 30
 
@@ -72,9 +70,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="$GITHUB_REF_NAME"
-          FILES=(dist/*.exe dist/*.zip)
+          FILES=(dist/Postfach-Portable-*.exe)
           if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "Release $TAG existiert schon (z. B. im Browser angelegt) – hänge die Dateien an."
+            echo "Release $TAG existiert schon (z. B. im Browser angelegt) – hänge die .exe an."
             gh release upload "$TAG" "${FILES[@]}" --clobber
           else
             PRE=""

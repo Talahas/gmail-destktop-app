@@ -1,13 +1,10 @@
 # Postfach – Gmail als eigenständige Windows-App
 
 ## Installieren
-1. Am einfachsten: `Postfach-Setup-….exe` (aus den Releases) ausführen – installiert Postfach
-   mit Startmenü- und Desktop-Verknüpfung; Updates einfach drüber installieren.
-   Ohne Installation: `Postfach-Portable-….exe` – eine einzelne Datei, einfach starten
-   (startet etwas langsamer, weil sie sich bei jedem Start erst entpackt; am besten an einen
-   festen Ort legen, z. B. `Dokumente\Postfach`, und dort lassen).
-   Alternativ die ZIP-Version entpacken, z. B. nach `C:\Users\<Name>\AppData\Local\Postfach`.
-2. `Postfach.exe` starten. Windows zeigt evtl. „Der Computer wurde durch Windows geschützt“
+1. `Postfach-Portable-….exe` aus den Releases herunterladen – eine einzelne Datei, keine
+   Installation nötig. Am besten an einen festen Ort legen (z. B. `Dokumente\Postfach`) und dort
+   lassen; sie startet etwas langsamer, weil sie sich bei jedem Start erst entpackt.
+2. Die Datei starten. Windows zeigt evtl. „Der Computer wurde durch Windows geschützt“
    (die App ist nicht signiert) → „Weitere Informationen“ → „Trotzdem ausführen“.
 3. Beim ersten Start legt Postfach eine Verknüpfung im Startmenü und auf dem Desktop an.
 4. Anmelden: Google erlaubt die Anmeldung nicht in App-Fenstern. Postfach öffnet dafür ein
@@ -44,8 +41,8 @@ Postfach beenden, Ordner löschen, Verknüpfungen in Startmenü/Desktop löschen
 Anmeldedaten liegen in `%APPDATA%\Postfach` (das Anmelde-Profil in `%APPDATA%\Postfach\Anmeldung`).
 
 ## Fertige Downloads (GitHub Actions)
-Bei jedem Push auf `main` baut GitHub automatisch den Installer (`Postfach-Setup-….exe`),
-die portable Einzeldatei (`Postfach-Portable-….exe`) und die ZIP-Version: unter **Actions → letzter Lauf → Artifacts → Postfach-Windows**.
+Bei jedem Push auf `main` baut GitHub automatisch die portable Einzeldatei
+(`Postfach-Portable-….exe`): unter **Actions → letzter Lauf → Artifacts → Postfach-Windows**.
 
 Eine neue Version als Release veröffentlichen – der Tag bestimmt die Versionsnummer der App:
 ```
@@ -53,7 +50,7 @@ git tag v1.0.16
 git push origin v1.0.16
 ```
 oder im Browser: **Releases → „Draft a new release“ → neuen Tag (z. B. `v1.0.16`) eintragen →
-„Publish release“**. Nach ein paar Minuten hängen Installer, portable .exe und ZIP am Release.
+„Publish release“**. Nach ein paar Minuten hängt die portable .exe am Release.
 Tags mit Zusatz wie `v1.1.0-beta.1` werden als Vorabversion (Pre-release) veröffentlicht.
 
 ## Selbst bauen / anpassen
@@ -61,5 +58,5 @@ Node.js installieren, dann im Projektordner:
 ```
 npm install
 npm start        # testen
-npm run dist     # baut dist\Postfach-Setup-….exe und dist\Postfach-…-Windows.zip
+npm run dist     # baut dist\Postfach-Portable-….exe
 ```
