@@ -4,13 +4,19 @@ const { HOME_URL, COMPOSE_URL } = require('../config');
 const state = require('../state');
 const { settings, save: saveSettings } = require('../settings');
 const { showWindow } = require('../window/main-window');
-const { openCalendar } = require('../window/calendar-window');
+const { CALENDAR_URL } = require('../window/calendar-window');
 
 const focused = () => BrowserWindow.getFocusedWindow()?.webContents;
 
 function newMail() {
   showWindow();
   state.mainWindow.webContents.loadURL(COMPOSE_URL);
+}
+
+// Kalender im Hauptfenster (Strg+Umschalt+H führt zurück zum Posteingang)
+function openCalendar() {
+  showWindow();
+  state.mainWindow.webContents.loadURL(CALENDAR_URL);
 }
 
 function quit() {
@@ -77,4 +83,4 @@ function buildAppMenu() {
   ]);
 }
 
-module.exports = { buildAppMenu, newMail, quit };
+module.exports = { buildAppMenu, newMail, openCalendar, quit };

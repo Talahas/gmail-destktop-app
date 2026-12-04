@@ -11,12 +11,10 @@ const { isInteractiveLogin } = require('../login/login-urls');
 const {
   parseUrl, hostIs, unwrapGoogleRedirect, isInternal, isCalendar, openExternal,
 } = require('../navigation/urls');
-const { openCalendar, isCalendarWindow } = require('./calendar-window');
+const { openCalendarWindow } = require('./calendar-window');
 
-const isGmail = (url) => {
-  const u = parseUrl(url);
-  return !!u && u.protocol === 'https:' && hostIs(u, 'mail.google.com');
-};
+// Mittelklick, Strg+Klick (Hintergrund-Tab) und Umschalt+Klick (neues Fenster)
+const NEW_WINDOW_DISPOSITIONS = new Set(['background-tab', 'new-window']);
 
 function wireWebContents(wc) {
   // Anmeldeseiten abfangen und stattdessen das Anmeldefenster (Edge) öffnen
@@ -38,17 +36,8 @@ function wireWebContents(wc) {
     if (interceptLogin(url)) { e.preventDefault(); return; }
     const target = unwrapGoogleRedirect(url);
     if (isCalendar(target)) {
-      // Im Kalender-Fenster normal weiter, sonst Kalender-Fenster öffnen
-      if (isCalendarWindow(wc) && target === url) return;
-      e.preventDefault();
-      openCalendar(target);
-      return;
-    }
-    if (isCalendarWindow(wc) && isGmail(url)) {
-      // Gmail-Link im Kalender → im Hauptfenster öffnen, Kalender bleibt Kalender
-      e.preventDefault();
-      require('./main-window').showWindow();
-      state.mainWindow?.webContents.loadURL(url);
+      // Normaler Klick auf den Kalender: im selben Fenster dorthin wechseln
+      if (target !== url) { e.preventDefault(); wc.loadURL(target); }
       return;
     }
     if (!isInternal(url)) {
@@ -67,16 +56,17 @@ function wireWebContents(wc) {
     buildContextMenu(wc, params).popup({ window: win });
   });
 
-  wc.setWindowOpenHandler(({ url }) => handleWindowOpen(wc, url));
+  wc.setWindowOpenHandler(({ url, disposition }) => handleWindowOpen(wc, url, disposition));
   wc.on('did-create-window', (child) => {
     child.setMenuBarVisibility(false);
     wireWebContents(child.webContents);
   });
 }
 
-// Neue Fenster: Gmail-Pop-ups bleiben in der App, Google Kalender öffnet im Kalender-Fenster,
-// Anhänge werden geladen, alles andere öffnet im Standardbrowser
-function handleWindowOpen(wc, url) {
+// Neue Fenster: Gmail-Pop-ups bleiben in der App, Google Kalender öffnet bei normalem Klick im
+// selben Fenster und bei Mittelklick in einem neuen Fenster, Anhänge werden geladen,
+// alles andere öffnet im Standardbrowser
+function handleWindowOpen(wc, url, disposition) {
   const target = unwrapGoogleRedirect(url);
   const u = parseUrl(target);
   if (isInteractiveLogin(target)) {
@@ -88,7 +78,8 @@ function handleWindowOpen(wc, url) {
     return { action: 'deny' };
   }
   if (isCalendar(target)) {
-    openCalendar(target);
+    if (NEW_WINDOW_DISPOSITIONS.has(disposition)) openCalendarWindow(target);
+    else wc.loadURL(target);
     return { action: 'deny' };
   }
   if (isInternal(target) || url === 'about:blank' || url === '') {

@@ -6,8 +6,7 @@ const state = require('./state');
 const events = require('./events');
 const { settings, save: saveSettings } = require('./settings');
 const { showWindow } = require('./window/main-window');
-const { newMail, quit } = require('./menus/app-menu');
-const { openCalendar } = require('./window/calendar-window');
+const { newMail, openCalendar, quit } = require('./menus/app-menu');
 const { openDefaultAppsSettings } = require('./windows-integration');
 
 const loginItem = { path: APP_EXE, args: ['--hidden'] };

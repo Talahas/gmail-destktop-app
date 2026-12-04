@@ -1,10 +1,10 @@
-// Kalender-Fenster: Google Kalender in einem eigenen App-Fenster statt im Browser.
+// Kalender-Fenster: Mittelklick (oder Strg-/Umschalt-Klick) auf einen Google-Kalender-Link
+// öffnet ein neues App-Fenster statt eines Browser-Tabs. Ein normaler Klick wechselt dagegen
+// im selben Fenster zum Kalender (siehe web-contents.js).
 // Nutzt dieselbe Sitzung wie Gmail (persist:postfach), ist also schon angemeldet.
-// Es gibt immer höchstens ein Kalender-Fenster; weitere Kalender-Links öffnen darin.
 const { BrowserWindow } = require('electron');
 const path = require('path');
 const { paths } = require('../config');
-const state = require('../state');
 const { settings, save: saveSettings } = require('../settings');
 const { windowIcon } = require('./icon');
 const { gmailWebPreferences } = require('./web-preferences');
@@ -12,18 +12,7 @@ const { visibleBounds, bringOnScreen } = require('./placement');
 
 const CALENDAR_URL = 'https://calendar.google.com/calendar/u/0/r';
 
-function openCalendar(url = CALENDAR_URL) {
-  const existing = state.calendarWindow;
-  if (existing && !existing.isDestroyed()) {
-    // Bestimmter Termin o. Ä. → dorthin wechseln; reine Startadresse → nur nach vorne holen
-    if (url !== CALENDAR_URL) existing.webContents.loadURL(url);
-    if (existing.isMinimized()) existing.restore();
-    bringOnScreen(existing);
-    existing.show();
-    existing.focus();
-    return existing;
-  }
-
+function openCalendarWindow(url = CALENDAR_URL) {
   const win = new BrowserWindow({
     ...visibleBounds(settings.calendarBounds),
     minWidth: 640,
@@ -35,7 +24,6 @@ function openCalendar(url = CALENDAR_URL) {
     backgroundColor: '#ffffff',
     webPreferences: gmailWebPreferences(),
   });
-  state.calendarWindow = win;
   win.setMenuBarVisibility(false);
 
   const wc = win.webContents;
@@ -68,15 +56,9 @@ function openCalendar(url = CALENDAR_URL) {
     saveSettings();
   };
   for (const ev of ['resize', 'move', 'maximize', 'unmaximize', 'close']) win.on(ev, store);
-  win.on('closed', () => { if (state.calendarWindow === win) state.calendarWindow = null; });
 
   wc.loadURL(url);
   return win;
 }
 
-const isCalendarWindow = (wc) => {
-  const win = state.calendarWindow;
-  return !!win && !win.isDestroyed() && win.webContents === wc;
-};
-
-module.exports = { openCalendar, isCalendarWindow, CALENDAR_URL };
+module.exports = { openCalendarWindow, CALENDAR_URL };

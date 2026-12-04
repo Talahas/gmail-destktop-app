@@ -40,12 +40,16 @@ function createMainWindow(startHidden) {
   wc.on('did-fail-load', (_e, code, _desc, url, isMainFrame) => {
     // -3 = abgebrochen (normal bei Weiterleitungen)
     if (isMainFrame && code !== -3 && !url.startsWith('file:')) {
-      wc.loadFile(path.join(paths.pages, 'offline.html'));
+      // Kalender im Hauptfenster → nach der Verbindung wieder zum Kalender
+      const query = url.startsWith('https://calendar.google.com/') ? { ziel: url } : {};
+      wc.loadFile(path.join(paths.pages, 'offline.html'), { query });
     }
   });
 
   win.on('page-title-updated', (e, title) => {
     e.preventDefault();
+    // Nur Gmail liefert die Ungelesen-Zahl; im Kalender den letzten Stand behalten
+    if (!wc.getURL().startsWith('https://mail.google.com/')) { win.setTitle('Postfach'); return; }
     const unread = unreadFromTitle(title);
     win.setTitle(unread ? `Postfach (${unread})` : 'Postfach');
     updateUnread(unread);
