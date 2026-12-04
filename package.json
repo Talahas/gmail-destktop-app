@@ -3,16 +3,18 @@
   "productName": "Postfach",
   "version": "1.0.15",
   "description": "Eigenständige Desktop-App für Gmail",
-  "main": "main.js",
+  "main": "src/main/index.js",
   "author": "Postfach",
   "license": "MIT",
   "scripts": {
-    "start": "electron .",
-    "dist": "electron-builder --win --x64 --publish never"
+    "build": "esbuild src/preload/index.js --bundle --platform=node --format=cjs --target=chrome130 --external:electron --outfile=out/preload.js",
+    "start": "npm run build && electron .",
+    "dist": "npm run build && electron-builder --win --x64 --publish never"
   },
   "devDependencies": {
     "electron": "45.5.0",
-    "electron-builder": "26.18.0"
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2"
   },
   "build": {
     "appId": "de.postfach.gmail",
@@ -23,12 +25,11 @@
       "output": "dist"
     },
     "files": [
-      "main.js",
-      "preload.js",
-      "offline.html",
-      "login.js",
-      "login.html",
-      "assets/**"
+      "src/main/**",
+      "src/pages/**",
+      "out/**",
+      "assets/**",
+      "package.json"
     ],
     "protocols": [
       {
