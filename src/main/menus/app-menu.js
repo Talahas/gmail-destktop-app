@@ -4,12 +4,19 @@ const { HOME_URL, COMPOSE_URL } = require('../config');
 const state = require('../state');
 const { settings, save: saveSettings } = require('../settings');
 const { showWindow } = require('../window/main-window');
+const { CALENDAR_URL } = require('../navigation/urls');
 
 const focused = () => BrowserWindow.getFocusedWindow()?.webContents;
 
 function newMail() {
   showWindow();
   state.mainWindow.webContents.loadURL(COMPOSE_URL);
+}
+
+// Kalender im Hauptfenster (Strg+Umschalt+H führt zurück zum Posteingang)
+function openCalendar() {
+  showWindow();
+  state.mainWindow.webContents.loadURL(CALENDAR_URL);
 }
 
 function quit() {
@@ -58,6 +65,7 @@ function buildAppMenu() {
       label: 'Ansicht',
       submenu: [
         { label: 'Posteingang', accelerator: 'CmdOrCtrl+Shift+H', click: () => state.mainWindow?.webContents.loadURL(HOME_URL) },
+        { label: 'Kalender', accelerator: 'CmdOrCtrl+Shift+K', click: () => openCalendar() },
         { label: 'Neu laden', accelerator: 'CmdOrCtrl+R', click: () => focused()?.reload() },
         { label: 'Neu laden (ohne Cache)', accelerator: 'CmdOrCtrl+Shift+R', click: () => focused()?.reloadIgnoringCache() },
         { label: 'Zurück', accelerator: 'Alt+Left', click: goBack },
@@ -75,4 +83,4 @@ function buildAppMenu() {
   ]);
 }
 
-module.exports = { buildAppMenu, newMail, quit };
+module.exports = { buildAppMenu, newMail, openCalendar, quit };

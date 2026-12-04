@@ -1,13 +1,14 @@
 // Symbol im Infobereich (Tray) mit Menü
-const { app, Menu, Tray } = require('electron');
+const { app, BrowserWindow, Menu, Tray } = require('electron');
 const path = require('path');
 const { APP_EXE, IS_WIN, paths } = require('./config');
 const state = require('./state');
 const events = require('./events');
 const { settings, save: saveSettings } = require('./settings');
 const { showWindow } = require('./window/main-window');
-const { newMail, quit } = require('./menus/app-menu');
+const { newMail, openCalendar, quit } = require('./menus/app-menu');
 const { openDefaultAppsSettings } = require('./windows-integration');
+const { launcherMenuTemplate } = require('./window/apps-launcher');
 
 const loginItem = { path: APP_EXE, args: ['--hidden'] };
 
@@ -19,7 +20,24 @@ function buildTrayMenu() {
   return Menu.buildFromTemplate([
     { label: 'Postfach öffnen', click: showWindow },
     { label: 'Neue E-Mail schreiben', click: newMail },
+    { label: 'Kalender öffnen', click: () => openCalendar() },
     { type: 'separator' },
+    { label: 'Apps im Google-Apps-Menü', submenu: launcherMenuTemplate() },
+    {
+      label: 'Kontakte dunkel darstellen',
+      type: 'checkbox',
+      checked: settings.darkContacts !== false,
+      click: (item) => {
+        settings.darkContacts = item.checked;
+        saveSettings();
+        // offene Kontakte-Ansichten neu laden, damit die Änderung greift
+        for (const w of BrowserWindow.getAllWindows()) {
+          const wc = w.webContents;
+          if (wc.getURL().startsWith('https://contacts.google.com/') ||
+              wc.mainFrame.framesInSubtree.some((f) => f.url.startsWith('https://contacts.google.com/'))) wc.reload();
+        }
+      },
+    },
     {
       label: 'Mit Windows starten',
       type: 'checkbox',

@@ -20,7 +20,18 @@ Code-Kommentare und UI-Texte ebenfalls auf Deutsch.
   `Uninstall Postfach.exe` neben der .exe (dann legt der Installer die Verknüpfungen an)
 - `src/main/windows-integration.js` – Registrierung als Mailprogramm (HKCU, `Postfach.mailto`)
 - `src/main/window/` – Hauptfenster, `placement.js` (Fenster zurück auf sichtbaren Monitor),
-  `injected-css.js`, Ungelesen-Badge
+  `injected-css.js`, Ungelesen-Badge, `app-window.js`. Google-Apps (`isGoogleApp` in
+  `navigation/urls.js`: *.google.com/.de, YouTube; ohne Gmail/Anmeldung/`/url`) bleiben in der
+  App (gleiche Session): normaler Klick → im selben Fenster, Mittel-/Strg-/Umschalt-Klick und
+  Pop-ups (`disposition` background-tab/new-window/new-popup) → neues App-Fenster; Rechtsklick
+  auf Link → „In neuem Fenster öffnen“. Ungelesen-Zahl nur aus Gmail-Titeln.
+  Tray „Kalender öffnen“ / Strg+Umschalt+K → Kalender im Hauptfenster.
+  `apps-launcher.js`: Google-Apps-Menü (Iframe `ogs.google.com/…/widget/app`) per
+  `webFrameMain.executeJavaScript` filtern; Auswahl `settings.launcherApps` (Standard Gmail,
+  Kalender, Kontakte; `null` = alle), änderbar im Tray „Apps im Google-Apps-Menü“.
+  `dark-apps.js`: Google Kontakte hat kein dunkles Design → Farben invertieren (auch als Iframe
+  in der Gmail-Seitenleiste), Tray „Kontakte dunkel darstellen“ (`settings.darkContacts`).
+  Normaler Klick auf Gmail aus anderer App / Apps-Menü → im selben Fenster (kein Pop-up)
 - `src/main/menus/` – nativer Menü-Bridge (Gmail-Webmenüs → Electron `Menu.popup`)
 - `src/main/login/` – Google-Anmeldung über Edge (siehe unten)
 - `src/main/mailto/` – mailto → Gmail-Inline-„Neue Nachricht“ befüllen
