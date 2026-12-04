@@ -2,7 +2,9 @@
 
 ## Installieren
 1. Am einfachsten: `Postfach-Setup-….exe` (aus den Releases) ausführen – installiert Postfach
+   für alle Benutzer nach `C:\Program Files\Postfach` (Windows fragt nach Administratorrechten),
    mit Startmenü- und Desktop-Verknüpfung; Updates einfach drüber installieren.
+   Der Zielordner lässt sich im Installer ändern.
    Ohne Installation: `Postfach-Portable-….exe` – eine einzelne Datei, einfach starten
    (startet etwas langsamer, weil sie sich bei jedem Start erst entpackt; am besten an einen
    festen Ort legen, z. B. `Dokumente\Postfach`, und dort lassen).

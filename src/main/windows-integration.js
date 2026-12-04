@@ -7,7 +7,15 @@ const { execFile } = require('child_process');
 const { APP_ID, APP_EXE } = require('./config');
 const { settings, save: saveSettings } = require('./settings');
 
+// Mit dem Installer (Setup.exe) installiert? Dann liegt das Deinstallationsprogramm daneben,
+// und der Installer hat Startmenü- und Desktop-Verknüpfung bereits angelegt.
+function installedBySetup() {
+  return fs.existsSync(path.join(path.dirname(APP_EXE), 'Uninstall Postfach.exe'));
+}
+
+// Verknüpfungen für die ZIP- und die portable Version selbst anlegen
 function ensureShortcuts() {
+  if (installedBySetup()) return;
   const opts = {
     target: APP_EXE,
     appUserModelId: APP_ID, // ohne Startmenü-Verknüpfung mit dieser ID zeigt Windows keine Benachrichtigungen
@@ -57,4 +65,4 @@ function openDefaultAppsSettings() {
   shell.openExternal('ms-settings:defaultapps?registeredAppUser=Postfach');
 }
 
-module.exports = { ensureShortcuts, registerAsMailClient, openDefaultAppsSettings };
+module.exports = { installedBySetup, ensureShortcuts, registerAsMailClient, openDefaultAppsSettings };
