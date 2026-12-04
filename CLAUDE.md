@@ -30,7 +30,9 @@ Code-Kommentare und UI-Texte ebenfalls auf Deutsch.
   `webFrameMain.executeJavaScript` filtern; Auswahl `settings.launcherApps` (Standard Gmail,
   Kalender, Kontakte; `null` = alle), änderbar im Tray „Apps im Google-Apps-Menü“.
   `dark-apps.js`: `nativeTheme.themeSource = 'dark'` (Tray „Dunkles Design“, `settings.darkMode`)
-  → Gemini-Seitenleiste & Co. folgen prefers-color-scheme. Google Kontakte hat kein dunkles Design → Farben invertieren (auch als Iframe
+  → Seiten mit „Gerätestandard“ werden dunkel. Die Gemini-Seitenleiste folgt dem NICHT →
+  alle hellen, sichtbaren (≥200 px) direkten Iframes in Gmail werden invertiert (Hintergrund
+  in der Mitte gemessen; Protokoll `design.log`). Google Kontakte hat kein dunkles Design → Farben invertieren (auch als Iframe
   in der Gmail-Seitenleiste), Tray „Kontakte dunkel darstellen“ (`settings.darkContacts`).
   Normaler Klick auf Gmail aus anderer App / Apps-Menü → im selben Fenster (kein Pop-up)
 - `src/main/menus/` – nativer Menü-Bridge (Gmail-Webmenüs → Electron `Menu.popup`)
