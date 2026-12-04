@@ -47,6 +47,12 @@
           ]
         },
         {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
           "target": "zip",
           "arch": [
             "x64"
@@ -64,6 +70,9 @@
       "createStartMenuShortcut": true,
       "shortcutName": "Postfach",
       "artifactName": "Postfach-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Postfach-Portable-${version}.${ext}"
     }
   }
 }

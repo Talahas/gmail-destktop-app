@@ -15,6 +15,9 @@ const COMPOSE_URL = 'https://mail.google.com/mail/u/0/#inbox?compose=new';
 const PARTITION = 'persist:postfach';
 const ASSETS = path.join(__dirname, 'assets');
 const IS_WIN = process.platform === 'win32';
+// Die portable Einzeldatei entpackt sich bei jedem Start in einen Temp-Ordner.
+// Verknüpfungen, Mailprogramm-Eintrag und Autostart müssen auf die echte .exe zeigen.
+const APP_EXE = process.env.PORTABLE_EXECUTABLE_FILE || process.execPath;
 
 let mainWindow = null;
 let tray = null;
@@ -512,7 +515,7 @@ function updateUnread(n) {
 // Infobereich (Tray)
 // ---------------------------------------------------------------------------
 function autostartEnabled() {
-  return app.getLoginItemSettings({ args: ['--hidden'] }).openAtLogin;
+  return app.getLoginItemSettings({ path: APP_EXE, args: ['--hidden'] }).openAtLogin;
 }
 
 function buildTrayMenu() {
@@ -528,7 +531,7 @@ function buildTrayMenu() {
       type: 'checkbox',
       checked: autostartEnabled(),
       click: (item) => {
-        app.setLoginItemSettings({ openAtLogin: item.checked, args: ['--hidden'] });
+        app.setLoginItemSettings({ openAtLogin: item.checked, path: APP_EXE, args: ['--hidden'] });
       },
     },
     {
@@ -922,10 +925,10 @@ function findMailto(argv) {
 // ---------------------------------------------------------------------------
 function ensureShortcuts() {
   const opts = {
-    target: process.execPath,
+    target: APP_EXE,
     appUserModelId: APP_ID, // ohne Startmenü-Verknüpfung mit dieser ID zeigt Windows keine Benachrichtigungen
     description: 'Postfach – Gmail als Desktop-App',
-    icon: process.execPath,
+    icon: APP_EXE,
     iconIndex: 0,
   };
   const startMenu = path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Postfach.lnk');
@@ -940,9 +943,9 @@ function ensureShortcuts() {
 }
 
 function registerAsMailClient() {
-  if (settings.registeredExe === process.execPath) return;
+  if (settings.registeredExe === APP_EXE) return;
   const { execFile } = require('child_process');
-  const exe = process.execPath;
+  const exe = APP_EXE;
   const caps = 'HKCU\\Software\\Clients\\Mail\\Postfach\\Capabilities';
   const prog = 'HKCU\\Software\\Classes\\Postfach.mailto';
   const cmds = [

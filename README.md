@@ -3,6 +3,9 @@
 ## Installieren
 1. Am einfachsten: `Postfach-Setup-….exe` (aus den Releases) ausführen – installiert Postfach
    mit Startmenü- und Desktop-Verknüpfung; Updates einfach drüber installieren.
+   Ohne Installation: `Postfach-Portable-….exe` – eine einzelne Datei, einfach starten
+   (startet etwas langsamer, weil sie sich bei jedem Start erst entpackt; am besten an einen
+   festen Ort legen, z. B. `Dokumente\Postfach`, und dort lassen).
    Alternativ die ZIP-Version entpacken, z. B. nach `C:\Users\<Name>\AppData\Local\Postfach`.
 2. `Postfach.exe` starten. Windows zeigt evtl. „Der Computer wurde durch Windows geschützt“
    (die App ist nicht signiert) → „Weitere Informationen“ → „Trotzdem ausführen“.
@@ -41,8 +44,8 @@ Postfach beenden, Ordner löschen, Verknüpfungen in Startmenü/Desktop löschen
 Anmeldedaten liegen in `%APPDATA%\Postfach` (das Anmelde-Profil in `%APPDATA%\Postfach\Anmeldung`).
 
 ## Fertige Downloads (GitHub Actions)
-Bei jedem Push auf `main` baut GitHub automatisch den Installer (`Postfach-Setup-….exe`)
-und die ZIP-Version: unter **Actions → letzter Lauf → Artifacts → Postfach-Windows**.
+Bei jedem Push auf `main` baut GitHub automatisch den Installer (`Postfach-Setup-….exe`),
+die portable Einzeldatei (`Postfach-Portable-….exe`) und die ZIP-Version: unter **Actions → letzter Lauf → Artifacts → Postfach-Windows**.
 
 Eine neue Version als Release veröffentlichen:
 ```
