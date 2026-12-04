@@ -9,7 +9,7 @@ const { showWindow } = require('./window/main-window');
 const { newMail, openCalendar, quit } = require('./menus/app-menu');
 const { openDefaultAppsSettings } = require('./windows-integration');
 const { launcherMenuTemplate } = require('./window/apps-launcher');
-const { applyThemeSource } = require('./window/dark-apps');
+const { applyThemeSource, refreshDarkPanels } = require('./window/dark-apps');
 
 const loginItem = { path: APP_EXE, args: ['--hidden'] };
 
@@ -28,7 +28,7 @@ function buildTrayMenu() {
       label: 'Dunkles Design (Gemini, Kalender …)',
       type: 'checkbox',
       checked: settings.darkMode !== false,
-      click: (item) => { settings.darkMode = item.checked; saveSettings(); applyThemeSource(); },
+      click: (item) => { settings.darkMode = item.checked; saveSettings(); applyThemeSource(); refreshDarkPanels(); },
     },
     {
       label: 'Kontakte dunkel darstellen',

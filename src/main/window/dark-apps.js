@@ -6,9 +6,10 @@
 //    wieder zurückgedreht. Gilt fürs Fenster selbst und für eingebettete Ansichten (Kontakte in
 //    der Gmail-Seitenleiste). Nur wenn die Seite noch hell ist, damit nichts doppelt umkehrt.
 //    Tray: „Kontakte dunkel darstellen“ (settings.darkContacts).
-// 3) Die Gemini-Seitenleiste in Gmail folgt dem nicht: Alle hellen, sichtbaren eingebetteten
-//    Ansichten in Gmail werden ebenso umgefärbt (gehört zu „Dunkles Design“).
-const { app, nativeTheme, webFrameMain } = require('electron');
+// 3) Die Gemini-Seitenleiste in Gmail folgt dem nicht. Sie ist Teil der Gmail-Seite und wird
+//    per CSS umgefärbt (PANEL_CSS). Helle, sichtbare eingebettete Ansichten (Iframes) in Gmail
+//    werden ebenso umgefärbt. Gehört beides zu „Dunkles Design“.
+const { app, BrowserWindow, nativeTheme, webFrameMain } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { settings } = require('../settings');
@@ -134,7 +135,49 @@ function probeGmail(wc) {
   }).catch(() => {});
 }
 
+// Gemini-Seitenleiste: Teil der Gmail-Seite selbst (kein Iframe), laut design.log
+// div.aHij0b-aLs (412x929, rechts). Die Klasse ist von Google verschleiert und kann sich ändern,
+// deshalb zusätzlich: große helle Fläche in der rechten Hälfte mit „Gemini“ im Text.
+// Markierte Flächen werden per CSS umgefärbt (etwas weicher als ganz schwarz).
+const PANEL_CSS = [
+  'html:not([data-postfach-no-dark]) :is(.aHij0b-aLs, [data-postfach-dark-panel]) {',
+  '  filter: invert(0.9) hue-rotate(180deg) !important; }',
+  'html:not([data-postfach-no-dark]) :is(.aHij0b-aLs, [data-postfach-dark-panel]) :is(img, video, picture, canvas, [style*="background-image"]) {',
+  '  filter: invert(1) hue-rotate(180deg) !important; }',
+].join('\n');
+const PANEL_JS = `(() => {
+  if (window.__postfachPanel) return;
+  window.__postfachPanel = true;
+  const light = (el) => {
+    const m = getComputedStyle(el).backgroundColor.match(/[\\d.]+/g);
+    if (!m || (m.length >= 4 && +m[3] === 0)) return false;
+    return 0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2] >= 200;
+  };
+  const scan = () => {
+    const known = document.querySelector('.aHij0b-aLs, [data-postfach-dark-panel]');
+    if (known && known.isConnected && known.getBoundingClientRect().width > 0) return;
+    for (const el of document.querySelectorAll('body div')) {
+      const r = el.getBoundingClientRect();
+      if (r.width < 250 || r.width > 800 || r.height < 300 || r.left < innerWidth / 2) continue;
+      if (!light(el) || (el.parentElement && light(el.parentElement))) continue;
+      if (el.closest('[role="main"]')) continue; // nie den Lesebereich (Mails)
+      if (!/Gemini/.test((el.textContent || '').slice(0, 300))) continue;
+      el.setAttribute('data-postfach-dark-panel', '');
+      return;
+    }
+  };
+  scan();
+  setInterval(scan, 3000);
+})()`;
+
 function watchDarkApps(wc) {
+  // Gemini-Seitenleiste in Gmail
+  wc.on('dom-ready', () => {
+    if (host(wc.getURL()) !== 'mail.google.com') return;
+    wc.insertCSS(PANEL_CSS, { cssOrigin: 'user' }).catch(() => {});
+    wc.mainFrame.executeJavaScript(PANEL_JS).catch(() => {});
+    if (settings.darkMode === false) setDarkPanels(wc, false);
+  });
   // Kontakte als eigene Seite
   const main = () => {
     if (settings.darkContacts !== false && isContacts(wc.getURL())) invert(wc.mainFrame);
@@ -155,4 +198,18 @@ function watchDarkApps(wc) {
   });
 }
 
-module.exports = { watchDarkApps, applyThemeSource };
+// Tray-Schalter „Dunkles Design“: Gemini-Leiste sofort umschalten (ohne Neuladen)
+function setDarkPanels(wc, on) {
+  const js = on ? "document.documentElement.removeAttribute('data-postfach-no-dark')"
+    : "document.documentElement.setAttribute('data-postfach-no-dark', '')";
+  wc.mainFrame.executeJavaScript(js).catch(() => {});
+}
+function refreshDarkPanels() {
+  for (const win of BrowserWindow.getAllWindows()) {
+    if (!win.isDestroyed() && host(win.webContents.getURL()) === 'mail.google.com') {
+      setDarkPanels(win.webContents, settings.darkMode !== false);
+    }
+  }
+}
+
+module.exports = { watchDarkApps, applyThemeSource, refreshDarkPanels };
