@@ -34,7 +34,10 @@ Code-Kommentare und UI-Texte ebenfalls auf Deutsch.
   Teil der Gmail-Seite (`div.aHij0b-aLs`, sonst helle Fläche rechts mit „Gemini“ → Attribut
   `data-postfach-dark-panel`), per CSS `filter: invert(.9)` – **nur solange die Fläche selbst hell ist**
   (wird alle 2 s geprüft, sonst Markierung weg; Lese-/Schreibbereich `[role=main]`, `.adn`, `h2.hP`,
-  Eingabefelder nie). Sonst wird ein dunkles Gmail-Design durchs Umkehren hell (Fehler vom 07.12.). Zusätzlich werden alle hellen, sichtbaren (≥200 px) direkten Iframes in Gmail invertiert (Hintergrund
+  Eingabefelder nie). Sonst wird ein dunkles Gmail-Design durchs Umkehren hell (Fehler vom 07.12.).
+  Geöffnete Mail: ist Gmail dunkel (Body/Header) und die Mail-Ansicht in `[role=main]` weiß, wird die
+  äußerste helle Fläche dort markiert (`data-postfach-dark-mail`) und mit `invert(.88)` dunkelgrau
+  (#1f1f1f) gefärbt, Bilder zurückgedreht. Gehört zu „Dunkles Design“. Zusätzlich werden alle hellen, sichtbaren (≥200 px) direkten Iframes in Gmail invertiert (Hintergrund
   in der Mitte gemessen; auch mail.google.com-Iframes; Protokoll `design.log` mit Ergebnis je
   Iframe und hellen Flächen direkt in der Gmail-Seite). Google Kontakte hat kein dunkles Design → Farben invertieren (auch als Iframe
   in der Gmail-Seitenleiste), Tray „Kontakte dunkel darstellen“ (`settings.darkContacts`).

@@ -147,6 +147,11 @@ const PANEL_CSS = [
   '  filter: invert(0.9) hue-rotate(180deg) !important; }',
   'html:not([data-postfach-no-dark]) [data-postfach-dark-panel] :is(img, video, picture, canvas, [style*="background-image"]) {',
   '  filter: invert(1) hue-rotate(180deg) !important; }',
+  // Geöffnete Mail (weiße Mail-Ansicht in dunklem Gmail): dunkelgrau statt weiß (#1f1f1f)
+  'html:not([data-postfach-no-dark]) [data-postfach-dark-mail] {',
+  '  filter: invert(0.88) hue-rotate(180deg) !important; }',
+  'html:not([data-postfach-no-dark]) [data-postfach-dark-mail] :is(img, video, picture, canvas, [style*="background-image"]) {',
+  '  filter: invert(1) hue-rotate(180deg) !important; }',
 ].join('\n');
 const PANEL_JS = `(() => {
   if (window.__postfachPanel) return;
@@ -183,8 +188,37 @@ const PANEL_JS = `(() => {
       return;
     }
   };
-  scan();
-  setInterval(scan, 2000);
+  // Geöffnete Mail: Gmail im dunklen Design zeigt manche Mails (bzw. die ganze Lese-Ansicht)
+  // weiß. Dann die äußerste helle Fläche im Lesebereich dunkelgrau umfärben – nur wenn
+  // Gmail selbst dunkel ist, und nur solange die Fläche hell ist.
+  const dark = (el) => {
+    const m = el && getComputedStyle(el).backgroundColor.match(/[\\d.]+/g);
+    if (!m || (m.length >= 4 && +m[3] === 0)) return false;
+    return 0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2] < 100;
+  };
+  const gmailIsDark = () => dark(document.body) || dark(document.querySelector('header, [role="banner"]'));
+  const scanMail = () => {
+    const on = gmailIsDark();
+    for (const el of document.querySelectorAll('[data-postfach-dark-mail]')) {
+      if (!on || !light(el) || !el.closest('[role="main"]')) el.removeAttribute('data-postfach-dark-mail');
+    }
+    if (!on) return;
+    for (const main of document.querySelectorAll('[role="main"]')) {
+      if (main.getBoundingClientRect().width === 0) continue;
+      const stack = [main];
+      while (stack.length) {
+        const el = stack.pop();
+        if (el.hasAttribute('data-postfach-dark-mail')) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width < 200 || r.height < 60) continue;
+        if (light(el)) { el.setAttribute('data-postfach-dark-mail', ''); continue; } // äußerste helle Fläche
+        for (const c of el.children) stack.push(c);
+      }
+    }
+  };
+  const all = () => { scan(); scanMail(); };
+  all();
+  setInterval(all, 1500);
 })()`;
 
 function watchDarkApps(wc) {
