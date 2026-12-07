@@ -32,7 +32,9 @@ Code-Kommentare und UI-Texte ebenfalls auf Deutsch.
   `dark-apps.js`: `nativeTheme.themeSource = 'dark'` (Tray „Dunkles Design“, `settings.darkMode`)
   → Seiten mit „Gerätestandard“ werden dunkel. Die Gemini-Seitenleiste folgt dem NICHT: sie ist
   Teil der Gmail-Seite (`div.aHij0b-aLs`, sonst helle Fläche rechts mit „Gemini“ → Attribut
-  `data-postfach-dark-panel`), per CSS `filter: invert(.9)`. Zusätzlich werden alle hellen, sichtbaren (≥200 px) direkten Iframes in Gmail invertiert (Hintergrund
+  `data-postfach-dark-panel`), per CSS `filter: invert(.9)` – **nur solange die Fläche selbst hell ist**
+  (wird alle 2 s geprüft, sonst Markierung weg; Lese-/Schreibbereich `[role=main]`, `.adn`, `h2.hP`,
+  Eingabefelder nie). Sonst wird ein dunkles Gmail-Design durchs Umkehren hell (Fehler vom 07.12.). Zusätzlich werden alle hellen, sichtbaren (≥200 px) direkten Iframes in Gmail invertiert (Hintergrund
   in der Mitte gemessen; auch mail.google.com-Iframes; Protokoll `design.log` mit Ergebnis je
   Iframe und hellen Flächen direkt in der Gmail-Seite). Google Kontakte hat kein dunkles Design → Farben invertieren (auch als Iframe
   in der Gmail-Seitenleiste), Tray „Kontakte dunkel darstellen“ (`settings.darkContacts`).
