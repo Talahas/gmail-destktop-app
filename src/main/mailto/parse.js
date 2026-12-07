@@ -1,7 +1,8 @@
 // mailto:-Links auswerten
 
-function mailtoToGmail(mailto) {
-  return `https://mail.google.com/mail/?extsrc=mailto&url=${encodeURIComponent(mailto)}`;
+// base: Gmail des gewünschten Kontos, z. B. https://mail.google.com/mail/u/1/
+function mailtoToGmail(mailto, base = 'https://mail.google.com/mail/') {
+  return `${base}?extsrc=mailto&url=${encodeURIComponent(mailto)}`;
 }
 
 // mailto:-Link zerlegen (Empfänger, Betreff, Text, Cc, Bcc)

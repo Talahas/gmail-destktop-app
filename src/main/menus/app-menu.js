@@ -1,22 +1,31 @@
 // Anwendungsmenü (versteckt, mit Alt einblendbar) – liefert die Tastenkürzel
 const { app, BrowserWindow, Menu } = require('electron');
-const { HOME_URL, COMPOSE_URL } = require('../config');
 const state = require('../state');
 const { settings, save: saveSettings } = require('../settings');
 const { showWindow } = require('../window/main-window');
-const { CALENDAR_URL } = require('../navigation/urls');
+const accounts = require('../window/accounts');
+const { calendarUrl } = require('../navigation/urls');
 
-const focused = () => BrowserWindow.getFocusedWindow()?.webContents;
+// Fenster mit Fokus; beim Hauptfenster die Gmail-Ansicht des sichtbaren Kontos
+const focused = () => accounts.focusedContents();
 
+// Neue Mail im sichtbaren Konto
 function newMail() {
   showWindow();
-  state.mainWindow.webContents.loadURL(COMPOSE_URL);
+  const wc = accounts.activeContents();
+  wc?.loadURL(`${accounts.gmailBaseFor(wc)}#inbox?compose=new`);
 }
 
-// Kalender im Hauptfenster (Strg+Umschalt+H führt zurück zum Posteingang)
+// Kalender des sichtbaren Kontos im Hauptfenster (Strg+Umschalt+H führt zurück zum Posteingang)
 function openCalendar() {
   showWindow();
-  state.mainWindow.webContents.loadURL(CALENDAR_URL);
+  const wc = accounts.activeContents();
+  wc?.loadURL(calendarUrl(accounts.authUserFor(wc)));
+}
+
+function goHome() {
+  const wc = accounts.activeContents();
+  wc?.loadURL(accounts.homeUrlFor(wc));
 }
 
 function quit() {
@@ -25,12 +34,17 @@ function quit() {
 }
 
 function setZoom(delta) {
-  const main = state.mainWindow;
-  if (!main) return;
-  const wc = focused() || main.webContents;
+  const wc = focused() || accounts.activeContents();
+  if (!wc) return;
   const z = delta === 0 ? 1 : Math.min(2, Math.max(0.6, wc.getZoomFactor() + delta));
-  wc.setZoomFactor(z);
-  if (wc === main.webContents) { settings.zoom = z; saveSettings(); }
+  if (accounts.isAccountContents(wc)) {
+    // gilt für alle Konten gleich
+    for (const c of accounts.allAccountContents()) c.setZoomFactor(z);
+    settings.zoom = z;
+    saveSettings();
+  } else {
+    wc.setZoomFactor(z);
+  }
 }
 
 function goBack() { const w = focused(); if (w?.navigationHistory.canGoBack()) w.navigationHistory.goBack(); }
@@ -42,6 +56,7 @@ function buildAppMenu() {
       label: 'Datei',
       submenu: [
         { label: 'Neue E-Mail', accelerator: 'CmdOrCtrl+N', click: newMail },
+        { label: 'Google-Konto hinzufügen …', click: () => { showWindow(); accounts.beginAddAccount(); } },
         { label: 'Drucken …', accelerator: 'CmdOrCtrl+P', click: () => focused()?.print() },
         { type: 'separator' },
         { label: 'Fenster schließen', accelerator: 'CmdOrCtrl+W', click: () => BrowserWindow.getFocusedWindow()?.close() },
@@ -64,7 +79,7 @@ function buildAppMenu() {
     {
       label: 'Ansicht',
       submenu: [
-        { label: 'Posteingang', accelerator: 'CmdOrCtrl+Shift+H', click: () => state.mainWindow?.webContents.loadURL(HOME_URL) },
+        { label: 'Posteingang', accelerator: 'CmdOrCtrl+Shift+H', click: goHome },
         { label: 'Kalender', accelerator: 'CmdOrCtrl+Shift+K', click: () => openCalendar() },
         { label: 'Neu laden', accelerator: 'CmdOrCtrl+R', click: () => focused()?.reload() },
         { label: 'Neu laden (ohne Cache)', accelerator: 'CmdOrCtrl+Shift+R', click: () => focused()?.reloadIgnoringCache() },
@@ -75,6 +90,12 @@ function buildAppMenu() {
         { label: 'Vergrößern', accelerator: 'CmdOrCtrl+=', visible: false, click: () => setZoom(0.1) },
         { label: 'Verkleinern', accelerator: 'CmdOrCtrl+-', click: () => setZoom(-0.1) },
         { label: 'Originalgröße', accelerator: 'CmdOrCtrl+0', click: () => setZoom(0) },
+        { type: 'separator' },
+        { label: 'Nächstes Konto', accelerator: 'Ctrl+Tab', click: () => accounts.selectRelative(1) },
+        { label: 'Vorheriges Konto', accelerator: 'Ctrl+Shift+Tab', click: () => accounts.selectRelative(-1) },
+        ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({
+          label: `Konto ${n}`, accelerator: `CmdOrCtrl+${n}`, visible: false, click: () => accounts.selectNumber(n),
+        })),
         { type: 'separator' },
         { label: 'Vollbild', role: 'togglefullscreen', accelerator: 'F11' },
         { label: 'Entwicklertools', accelerator: 'CmdOrCtrl+Shift+I', click: () => focused()?.toggleDevTools() },

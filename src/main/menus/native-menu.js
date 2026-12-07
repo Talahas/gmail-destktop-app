@@ -6,6 +6,8 @@ const { BrowserWindow, Menu } = require('electron');
 function showBridgedMenu(event, payload) {
   return new Promise((resolve) => {
     const win = BrowserWindow.fromWebContents(event.sender);
+    // Gmail läuft in einer Ansicht unterhalb der Tab-Leiste → deren Position dazurechnen
+    const off = require('../window/accounts').contentsOffset(event.sender);
     const items = Array.isArray(payload && payload.items) ? payload.items.slice(0, 80) : [];
     const esc = (t) => String(t || '').slice(0, 80).replace(/&/g, '&&');
 
@@ -50,8 +52,8 @@ function showBridgedMenu(event, payload) {
     if (!tpl.length || !win) { finish(null); return; }
     Menu.buildFromTemplate(tpl).popup({
       window: win,
-      x: Math.max(0, Math.round(payload.x || 0)),
-      y: Math.max(0, Math.round(payload.y || 0)),
+      x: Math.max(0, Math.round((payload.x || 0) + off.x)),
+      y: Math.max(0, Math.round((payload.y || 0) + off.y)),
       callback: () => setTimeout(() => finish(chosen), 150),
     });
   });

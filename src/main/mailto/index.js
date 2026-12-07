@@ -4,6 +4,7 @@ const { app } = require('electron');
 const state = require('../state');
 const events = require('../events');
 const { showWindow } = require('../window/main-window');
+const accounts = require('../window/accounts');
 const { isLoginRunning } = require('../login');
 const { composeFromMailto } = require('./compose');
 const { findMailto } = require('./parse');
@@ -13,7 +14,10 @@ let pending = null; // wartet auf das Hauptfenster oder auf das Ende der Anmeldu
 function compose(mailto) {
   if (!state.mainWindow) { pending = mailto; return; }
   if (isLoginRunning()) { pending = mailto; return; } // erst nach der Anmeldung
-  composeFromMailto(state.mainWindow.webContents, mailto);
+  // im gerade sichtbaren Konto
+  const wc = accounts.activeContents();
+  if (!wc) { pending = mailto; return; }
+  composeFromMailto(wc, mailto, accounts.homeUrlFor(wc), accounts.gmailBaseFor(wc));
 }
 
 function openMailto(mailto) {

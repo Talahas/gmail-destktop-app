@@ -35,7 +35,8 @@
   const ziel = new URLSearchParams(location.search).get('ziel');
   const isApp = !!ziel && /^https:\/\/([a-z0-9-]+\.)*(google\.(com|de)|youtube\.com|youtu\.be)\//i.test(ziel);
   const target = isApp ? ziel : 'https://mail.google.com/mail/u/0/';
-  if (isApp) document.querySelector('h1').textContent = 'Keine Verbindung';
+  // Gmail eines bestimmten Kontos kommt ebenfalls als ziel
+  if (isApp && !/^https:\/\/mail\.google\.com\//i.test(ziel)) document.querySelector('h1').textContent = 'Keine Verbindung';
   const go = () => { location.href = target; };
   document.getElementById('retry').addEventListener('click', go);
   let s = 15;

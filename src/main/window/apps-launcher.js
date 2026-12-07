@@ -2,7 +2,7 @@
 // Das Menü ist ein Iframe von ogs.google.com/…/widget/app. Der Hauptprozess schleust dort
 // ein kleines Skript ein, das alle Einträge ausblendet, die nicht ausgewählt sind.
 // Auswahl: settings.launcherApps (Liste von IDs, null = alle anzeigen), änderbar im Tray-Menü.
-const { BrowserWindow, webFrameMain } = require('electron');
+const { webContents, webFrameMain } = require('electron');
 const { settings, save: saveSettings } = require('../settings');
 
 // Bekannte Apps: Muster wird gegen die vollständige Link-Adresse im Menü geprüft
@@ -84,9 +84,9 @@ function watchLauncher(wc) {
 
 // Nach einer Änderung der Auswahl: bereits geladene Menüs sofort anpassen
 function refreshAll() {
-  for (const win of BrowserWindow.getAllWindows()) {
-    if (win.isDestroyed()) continue;
-    for (const f of win.webContents.mainFrame.framesInSubtree) filterFrame(f);
+  for (const wc of webContents.getAllWebContents()) {
+    if (wc.isDestroyed() || !wc.mainFrame) continue;
+    for (const f of wc.mainFrame.framesInSubtree) filterFrame(f);
   }
 }
 

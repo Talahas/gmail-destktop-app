@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Postfach</title>
+<style>
+  /* Tab-Leiste über den Gmail-Ansichten. Höhe = BAR_HEIGHT in src/main/window/accounts.js */
+  :root {
+    color-scheme: light dark;
+    --bar: #eef1f6; --tab: transparent; --tab-hover: #e1e6ee; --tab-active: #ffffff;
+    --text: #3c4043; --text-active: #1f1f1f; --badge: #d93025; --line: #d6dbe3;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bar: #1b1d21; --tab-hover: #2a2d33; --tab-active: #33363d;
+      --text: #b8bcc4; --text-active: #f1f3f4; --badge: #f28b82; --line: #2c2f35;
+    }
+  }
+  html, body { margin: 0; height: 36px; overflow: hidden; }
+  body {
+    background: var(--bar); color: var(--text); border-bottom: 1px solid var(--line); box-sizing: border-box;
+    font: 13px "Segoe UI", system-ui, sans-serif; user-select: none;
+    display: flex; align-items: flex-end; padding: 0 6px; gap: 2px;
+  }
+  #tabs { display: flex; gap: 2px; min-width: 0; flex: 0 1 auto; height: 100%; align-items: flex-end; }
+  .tab {
+    display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px 0 8px;
+    max-width: 260px; min-width: 60px; border-radius: 8px 8px 0 0; cursor: default;
+    background: var(--tab); flex: 0 1 auto; min-width: 0;
+  }
+  .tab:hover { background: var(--tab-hover); }
+  .tab.active { background: var(--tab-active); color: var(--text-active); }
+  .tab.pending { font-style: italic; }
+  .avatar {
+    width: 20px; height: 20px; border-radius: 50%; flex: none; color: #fff;
+    font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center;
+  }
+  .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .badge {
+    flex: none; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px;
+    background: var(--badge); color: #fff; font-size: 11px; font-weight: 600; line-height: 18px; text-align: center;
+  }
+  @media (prefers-color-scheme: dark) { .badge { color: #202124; } }
+  #add {
+    flex: none; width: 28px; height: 28px; margin-bottom: 2px; border: 0; border-radius: 50%;
+    background: transparent; color: inherit; font: 20px/1 "Segoe UI", system-ui, sans-serif; cursor: default;
+  }
+  #add:hover { background: var(--tab-hover); }
+</style>
+</head>
+<body>
+  <div id="tabs"></div>
+  <button id="add" title="Google-Konto hinzufügen">+</button>
+<script>
+  const app = window.postfachApp;
+  const COLORS = ['#1a73e8', '#d93025', '#188038', '#e37400', '#9334e6', '#007b83', '#c5221f', '#5f6368'];
+  const colorFor = (s) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
+  const tabsEl = document.getElementById('tabs');
+
+  function render(data) {
+    tabsEl.textContent = '';
+    for (const t of data.tabs) {
+      const el = document.createElement('div');
+      el.className = 'tab' + (t.id === data.active ? ' active' : '') + (t.pending ? ' pending' : '');
+      el.title = t.label + (t.unread ? ` – ${t.unread} ungelesen` : '') + '\nRechtsklick: weitere Optionen';
+      const av = document.createElement('span');
+      av.className = 'avatar';
+      av.textContent = t.pending ? '+' : (t.label.trim()[0] || '?').toUpperCase();
+      av.style.background = t.pending ? '#80868b' : colorFor(t.label.toLowerCase());
+      const lb = document.createElement('span');
+      lb.className = 'label';
+      lb.textContent = t.label;
+      el.append(av, lb);
+      if (t.unread) {
+        const b = document.createElement('span');
+        b.className = 'badge';
+        b.textContent = t.unread > 999 ? '999+' : String(t.unread);
+        el.append(b);
+      }
+      el.addEventListener('mousedown', (e) => { if (e.button === 0) app.selectTab(t.id); });
+      el.addEventListener('contextmenu', (e) => { e.preventDefault(); app.tabMenu(t.id); });
+      tabsEl.append(el);
+    }
+  }
+
+  document.getElementById('add').addEventListener('click', () => app.addAccount());
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+  if (app) app.onTabs(render);
+</script>
+</body>
+</html>

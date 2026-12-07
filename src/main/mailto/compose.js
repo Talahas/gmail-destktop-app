@@ -1,14 +1,13 @@
 // Neue Mail aus einem E-Mail-Link: im normalen Gmail-Posteingang das Entwurfsfenster
 // öffnen und ausfüllen – mit echten Maus- und Tastatureingaben, so wie von Hand.
 // Der Entwurf bleibt dabei unsichtbar (CSS in window/injected-css.js) und erscheint erst fertig.
-const { HOME_URL } = require('../config');
 const { parseMailto, mailtoToGmail } = require('./parse');
 const { createPageDriver } = require('./page-driver');
 
 const isGmail = (url) => url.startsWith('https://mail.google.com/mail/');
 
 // Warten, bis Gmail (Posteingang) geladen ist
-function waitForGmail(wc) {
+function waitForGmail(wc, homeUrl) {
   if (isGmail(wc.getURL())) return Promise.resolve();
   return new Promise((resolve) => {
     const t = setTimeout(resolve, 30000);
@@ -17,7 +16,7 @@ function waitForGmail(wc) {
     };
     wc.on('did-navigate', check);
     check();
-    if (!wc.isLoading() && !wc.getURL().startsWith('https://mail.google.com/')) wc.loadURL(HOME_URL);
+    if (!wc.isLoading() && !wc.getURL().startsWith('https://mail.google.com/')) wc.loadURL(homeUrl);
   });
 }
 
@@ -99,10 +98,11 @@ async function placeCursor(page, d) {
   await page.js(`(() => { const pf = window.__postfachCompose; if (pf.inRecipients()) ${next}.focus(); })()`);
 }
 
-async function composeFromMailto(wc, mailto) {
+// homeUrl: Posteingang des Kontos, base: …/mail/u/N/ (für Gmails eigene Entwurfsansicht)
+async function composeFromMailto(wc, mailto, homeUrl, base) {
   const d = parseMailto(mailto);
   // Cc/Bcc kann das Ausfüllen nicht zuverlässig → Gmails eigene Entwurfsansicht
-  if (d.cc.length || d.bcc.length) { wc.loadURL(mailtoToGmail(mailto)); return; }
+  if (d.cc.length || d.bcc.length) { wc.loadURL(mailtoToGmail(mailto, base)); return; }
 
   const page = createPageDriver(wc);
   let revealed = false;
@@ -113,10 +113,10 @@ async function composeFromMailto(wc, mailto) {
   };
 
   try {
-    await waitForGmail(wc);
+    await waitForGmail(wc, homeUrl);
     await page.installHelpers();
     const btn = await findComposeButton(page);
-    if (!btn) { wc.loadURL(mailtoToGmail(mailto)); return; }
+    if (!btn) { wc.loadURL(mailtoToGmail(mailto, base)); return; }
 
     if (!(await openNewDraft(page, btn))) { page.log('Kein neues Entwurfsfenster gefunden'); return; }
     page.log(`Entwurfsfenster offen, Empfänger: ${d.to.join(', ')}`);
@@ -126,7 +126,7 @@ async function composeFromMailto(wc, mailto) {
     await placeCursor(page, d);
   } catch (e) {
     // Notlösung: Gmails eigene Entwurfsansicht
-    if (!revealed && !wc.isDestroyed()) wc.loadURL(mailtoToGmail(mailto));
+    if (!revealed && !wc.isDestroyed()) wc.loadURL(mailtoToGmail(mailto, base));
   } finally {
     await reveal();
   }
