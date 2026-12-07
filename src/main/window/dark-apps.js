@@ -9,7 +9,7 @@
 // 3) Die Gemini-Seitenleiste in Gmail folgt dem nicht. Sie ist Teil der Gmail-Seite und wird
 //    per CSS umgefärbt (PANEL_CSS). Helle, sichtbare eingebettete Ansichten (Iframes) in Gmail
 //    werden ebenso umgefärbt. Gehört beides zu „Dunkles Design“.
-const { app, BrowserWindow, nativeTheme, webFrameMain } = require('electron');
+const { app, nativeTheme, webContents, webFrameMain } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { settings } = require('../settings');
@@ -205,9 +205,9 @@ function setDarkPanels(wc, on) {
   wc.mainFrame.executeJavaScript(js).catch(() => {});
 }
 function refreshDarkPanels() {
-  for (const win of BrowserWindow.getAllWindows()) {
-    if (!win.isDestroyed() && host(win.webContents.getURL()) === 'mail.google.com') {
-      setDarkPanels(win.webContents, settings.darkMode !== false);
+  for (const wc of webContents.getAllWebContents()) {
+    if (!wc.isDestroyed() && host(wc.getURL()) === 'mail.google.com') {
+      setDarkPanels(wc, settings.darkMode !== false);
     }
   }
 }

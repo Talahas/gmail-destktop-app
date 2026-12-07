@@ -2,7 +2,7 @@
 //
 // Aufbau von src/main/:
 //   config, state, settings, events   Grundlagen (Konstanten, Zustand, Einstellungen, Ereignisse)
-//   window/        Hauptfenster, Verhalten der Gmail-Fenster, Ungelesen-Anzeige
+//   window/        Hauptfenster mit Konto-Tabs, Verhalten der Gmail-Fenster, Ungelesen-Anzeige
 //   menus/         Rechtsklick-Menü, Gmail-Menüs als Windows-Menüs, Anwendungsmenü
 //   tray.js        Symbol im Infobereich
 //   session.js     Browser-Sitzung (Kennung, Berechtigungen, Downloads)
@@ -19,6 +19,7 @@ const settingsStore = require('./settings');
 const { chromeUserAgent, currentUserAgent } = require('./user-agent');
 const { setupSession } = require('./session');
 const { createMainWindow, showWindow } = require('./window/main-window');
+const accounts = require('./window/accounts');
 const { watchDisplays } = require('./window/placement');
 const { applyThemeSource } = require('./window/dark-apps');
 const { buildAppMenu } = require('./menus/app-menu');
@@ -42,10 +43,17 @@ function registerAsMailtoHandler() {
 
 function registerIpc() {
   ipcMain.handle('postfach:menu', showBridgedMenu);
-  ipcMain.on('postfach:show', () => showWindow());
-  ipcMain.on('postfach:start-login', () => login.startLogin());
+  // z. B. Klick auf eine Benachrichtigung: Fenster zeigen und zum Konto der Mail wechseln
+  ipcMain.on('postfach:show', (e) => { accounts.selectContents(e.sender); showWindow(); });
+  ipcMain.on('postfach:start-login', (e) => login.startLogin(undefined, e.sender));
   ipcMain.on('postfach:cancel-login', () => login.cancelLogin());
   ipcMain.on('postfach:finish-login', () => login.finishLogin());
+  // Tab-Leiste: nur vom Hauptfenster selbst (nicht aus einer Gmail-Seite)
+  const fromBar = (fn) => (e, ...args) => { if (state.mainWindow && e.sender === state.mainWindow.webContents) fn(...args); };
+  ipcMain.on('postfach:tabs-ready', fromBar(() => accounts.sendTabs()));
+  ipcMain.on('postfach:select-tab', fromBar((id) => accounts.selectAccount(id)));
+  ipcMain.on('postfach:tab-menu', fromBar((id) => accounts.showTabMenu(id)));
+  ipcMain.on('postfach:add-account', fromBar(() => accounts.showAddMenu()));
 }
 
 function start() {
@@ -60,7 +68,7 @@ function start() {
   const initialMailto = mailto.findMailto(process.argv);
   if (initialMailto) mailto.setPending(initialMailto);
 
-  events.on('login:needed', (url) => login.startLogin(url));
+  events.on('login:needed', (url, wc, opts) => login.startLogin(url, wc, opts));
 
   app.whenReady().then(() => {
     settingsStore.load();

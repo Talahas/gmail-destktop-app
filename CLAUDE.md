@@ -37,6 +37,16 @@ Code-Kommentare und UI-Texte ebenfalls auf Deutsch.
   Iframe und hellen Flächen direkt in der Gmail-Seite). Google Kontakte hat kein dunkles Design → Farben invertieren (auch als Iframe
   in der Gmail-Seitenleiste), Tray „Kontakte dunkel darstellen“ (`settings.darkContacts`).
   Normaler Klick auf Gmail aus anderer App / Apps-Menü → im selben Fenster (kein Pop-up)
+- **Mehrere Konten** (`src/main/window/accounts.js`): Hauptfenster = Tab-Leiste (`src/pages/tabs.html`,
+  36 px) + je Konto eine `WebContentsView` (alle in `persist:postfach`, wie mehrere Konten in einem
+  Browserprofil). Konto-URL `mail/?authuser=<email>` (sonst `mail/u/<index>/`); E-Mail wird aus dem
+  Gmail-Titel gelernt. `settings.accounts = [{id,email,index}]`, `settings.activeAccount`.
+  „+“ → schon angemeldete Konten (`login/accounts-list.js`, `accounts.google.com/ListAccounts`) oder
+  „Weiteres Konto anmelden“ = neuer Tab + Edge-Anmeldung mit `AddSession` (das Edge-Profil behält
+  alle Konten, `copyCookies` übernimmt alle). Nach jeder Anmeldung werden alle Tabs neu geladen.
+  `state.mainWindow.webContents` ist NICHT Gmail → immer `accounts.activeContents()` /
+  `focusedContents()` benutzen; native Menüs brauchen `contentsOffset()` (Tab-Leiste).
+  Ungelesen: Summe aller Konten (Taskleiste/Tray), Zahl je Tab. Strg+Tab / Strg+1…9 wechseln.
 - `src/main/menus/` – nativer Menü-Bridge (Gmail-Webmenüs → Electron `Menu.popup`)
 - `src/main/login/` – Google-Anmeldung über Edge (siehe unten)
 - `src/main/mailto/` – mailto → Gmail-Inline-„Neue Nachricht“ befüllen

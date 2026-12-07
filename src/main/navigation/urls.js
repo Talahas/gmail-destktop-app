@@ -34,6 +34,8 @@ function isInternal(raw) {
 const NOT_APP_HOSTS = ['mail.google.com', 'accounts.google.com', 'accounts.youtube.com',
   'ogs.google.com', 'gds.google.com'];
 const CALENDAR_URL = 'https://calendar.google.com/calendar/u/0/r';
+// Kalender eines bestimmten Kontos (Nummer oder E-Mail-Adresse)
+const calendarUrl = (authuser) => `https://calendar.google.com/calendar/r?authuser=${encodeURIComponent(authuser || '0')}`;
 function isGoogleApp(raw) {
   const u = parseUrl(raw);
   if (!u || u.protocol !== 'https:') return false;
@@ -53,5 +55,5 @@ function openExternal(raw) {
 }
 
 module.exports = {
-  parseUrl, hostIs, unwrapGoogleRedirect, isInternal, isGoogleApp, openExternal, CALENDAR_URL,
+  parseUrl, hostIs, unwrapGoogleRedirect, isInternal, isGoogleApp, openExternal, CALENDAR_URL, calendarUrl,
 };

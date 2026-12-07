@@ -15,6 +15,9 @@ const { openAppWindow } = require('./app-window');
 const { watchLauncher } = require('./apps-launcher');
 const { watchDarkApps } = require('./dark-apps');
 
+// accounts.js lädt dieses Modul selbst – deshalb erst beim Aufruf holen
+const isAccountView = (wc) => require('./accounts').isAccountContents(wc);
+
 // Mittelklick, Strg+Klick (Hintergrund-Tab), Umschalt+Klick (neues Fenster) und Pop-ups
 // mit eigener Fenstergröße → neues Fenster; normaler Klick → im selben Fenster
 const NEW_WINDOW_DISPOSITIONS = new Set(['background-tab', 'new-window', 'new-popup']);
@@ -26,8 +29,8 @@ function wireWebContents(wc) {
   const interceptLogin = (url) => {
     if (!isInteractiveLogin(url)) return false;
     const win = BrowserWindow.fromWebContents(wc);
-    if (win && win !== state.mainWindow) setImmediate(() => { if (!win.isDestroyed()) win.close(); });
-    events.emit('login:needed', url);
+    if (win && win !== state.mainWindow && !isAccountView(wc)) setImmediate(() => { if (!win.isDestroyed()) win.close(); });
+    events.emit('login:needed', url, wc);
     return true;
   };
   wc.on('will-redirect', (e, url, _inPlace, isMainFrame) => {
@@ -80,13 +83,15 @@ function handleWindowOpen(wc, url, disposition, referrer) {
   const target = unwrapGoogleRedirect(url);
   const u = parseUrl(target);
   if (isInteractiveLogin(target)) {
-    events.emit('login:needed', target);
+    events.emit('login:needed', target, wc);
     return { action: 'deny' };
   }
   if (u && hostIs(u, 'googleusercontent.com') && /disp=attd|download|attachment/i.test(target)) {
     wc.downloadURL(target);
     return { action: 'deny' };
   }
+  // Gmail eines anderen Kontos (Kontowechsel oben rechts in Gmail): zu dessen Tab wechseln
+  if (isGmail(target) && require('./accounts').openInMatchingTab(wc, target)) return { action: 'deny' };
   // Normaler Klick auf Gmail aus einer anderen Google-App oder aus dem Apps-Menü: im selben
   // Fenster zurück zu Gmail. Gmails eigene Fenster (Original anzeigen, Entwurf-Pop-up …)
   // öffnen weiter als Pop-up.

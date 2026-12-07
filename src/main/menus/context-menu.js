@@ -1,6 +1,5 @@
 // Eigenes Rechtsklick-Menü (ersetzt das Browser-Menü)
 const { Menu, shell, clipboard } = require('electron');
-const { HOME_URL } = require('../config');
 const { unwrapGoogleRedirect, isGoogleApp, openExternal } = require('../navigation/urls');
 const { openAppWindow } = require('../window/app-window');
 const events = require('../events');
@@ -58,7 +57,7 @@ function buildContextMenu(wc, p) {
     const short = text.length > 24 ? text.slice(0, 24) + '…' : text;
     t.push({
       label: `In Gmail nach „${short}“ suchen`,
-      click: () => wc.loadURL(`${HOME_URL}#search/${encodeURIComponent(text)}`),
+      click: () => wc.loadURL(`${require('../window/accounts').gmailBaseFor(wc)}#search/${encodeURIComponent(text)}`),
     });
     t.push({
       label: 'Im Web suchen',

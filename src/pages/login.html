@@ -71,6 +71,14 @@
     error: ['Anmeldung fehlgeschlagen', 'Die Anmeldung aus dem Edge-Fenster konnte nicht übernommen werden.'],
     signedout: ['Abgemeldet', 'Du bist abgemeldet.'],
   };
+  // Weiteres Konto hinzufügen (neuer Tab)
+  const adding = params.get('add') === '1';
+  if (adding) {
+    texts.waiting[0] = 'Weiteres Google-Konto hinzufügen';
+    document.querySelector('#steps li').textContent =
+      'Ein Microsoft-Edge-Fenster ist aufgegangen. Melde dich dort mit dem weiteren Google-Konto an ' +
+      '(bereits angemeldete Konten bleiben erhalten).';
+  }
   const [title, text] = texts[state] || texts.error;
   if (params.get('msg')) {
     $('detail').hidden = false;

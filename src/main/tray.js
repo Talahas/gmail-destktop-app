@@ -1,5 +1,5 @@
 // Symbol im Infobereich (Tray) mit Menü
-const { app, BrowserWindow, Menu, Tray } = require('electron');
+const { app, Menu, Tray, webContents } = require('electron');
 const path = require('path');
 const { APP_EXE, IS_WIN, paths } = require('./config');
 const state = require('./state');
@@ -10,6 +10,7 @@ const { newMail, openCalendar, quit } = require('./menus/app-menu');
 const { openDefaultAppsSettings } = require('./windows-integration');
 const { launcherMenuTemplate } = require('./window/apps-launcher');
 const { applyThemeSource, refreshDarkPanels } = require('./window/dark-apps');
+const accounts = require('./window/accounts');
 
 const loginItem = { path: APP_EXE, args: ['--hidden'] };
 
@@ -18,10 +19,14 @@ function autostartEnabled() {
 }
 
 function buildTrayMenu() {
+  // bei mehreren Konten: jedes Konto mit Ungelesen-Zahl, Klick wechselt dorthin
+  const list = accounts.accountsMenuTemplate(showWindow);
   return Menu.buildFromTemplate([
     { label: 'Postfach öffnen', click: showWindow },
+    ...(list.length ? [{ type: 'separator' }, ...list, { type: 'separator' }] : []),
     { label: 'Neue E-Mail schreiben', click: newMail },
     { label: 'Kalender öffnen', click: () => openCalendar() },
+    { label: 'Google-Konto hinzufügen …', click: () => { showWindow(); accounts.beginAddAccount(); } },
     { type: 'separator' },
     { label: 'Apps im Google-Apps-Menü', submenu: launcherMenuTemplate() },
     {
@@ -38,8 +43,8 @@ function buildTrayMenu() {
         settings.darkContacts = item.checked;
         saveSettings();
         // offene Kontakte-Ansichten neu laden, damit die Änderung greift
-        for (const w of BrowserWindow.getAllWindows()) {
-          const wc = w.webContents;
+        for (const wc of webContents.getAllWebContents()) {
+          if (wc.isDestroyed() || !wc.mainFrame) continue;
           if (wc.getURL().startsWith('https://contacts.google.com/') ||
               wc.mainFrame.framesInSubtree.some((f) => f.url.startsWith('https://contacts.google.com/'))) wc.reload();
         }
@@ -59,7 +64,7 @@ function buildTrayMenu() {
     },
     ...(IS_WIN ? [{ label: 'Als Standard-Mailprogramm festlegen …', click: openDefaultAppsSettings }] : []),
     { type: 'separator' },
-    { label: 'Neu laden', click: () => state.mainWindow?.webContents.reload() },
+    { label: 'Neu laden', click: () => accounts.activeContents()?.reload() },
     { label: 'Neu anmelden …', click: () => events.emit('login:needed') },
     { label: 'Beenden', click: quit },
   ]);
