@@ -35,6 +35,10 @@ Code-Kommentare und UI-Texte ebenfalls auf Deutsch.
   `data-postfach-dark-panel`), per CSS `filter: invert(.9)` – **nur solange die Fläche selbst hell ist**
   (wird alle 2 s geprüft, sonst Markierung weg; Lese-/Schreibbereich `[role=main]`, `.adn`, `h2.hP`,
   Eingabefelder nie). Sonst wird ein dunkles Gmail-Design durchs Umkehren hell (Fehler vom 07.12.).
+  Gemini hat ein eigenes Eingabefeld → allgemeine Eingabefelder (`contenteditable`, `role=textbox`)
+  dürfen NICHT als Mailbereich gelten, sonst bleibt die Leiste hell (Fehler vom 11.12.); Entwurf
+  erkennt man an `[g_editable]`/`.Am.Al`/`subjectbox`. Leiste mit durchsichtigem Hintergrund →
+  Farbe in ihrer Mitte messen. `design.log` protokolliert „Gemini-Leiste: …“.
   Geöffnete Mail: ist Gmail dunkel (Body/Header) und die Mail-Ansicht in `[role=main]` weiß, wird die
   äußerste helle Fläche dort markiert (`data-postfach-dark-mail`) und mit `invert(.88)` dunkelgrau
   (#1f1f1f) gefärbt, Bilder zurückgedreht. Gehört zu „Dunkles Design“. Zusätzlich werden alle hellen, sichtbaren (≥200 px) direkten Iframes in Gmail invertiert (Hintergrund

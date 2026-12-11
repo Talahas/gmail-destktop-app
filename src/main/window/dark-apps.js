@@ -126,6 +126,10 @@ const PROBE_JS = `(() => {
 })()`;
 const probed = new Set();
 function probeGmail(wc) {
+  wc.mainFrame.executeJavaScript('window.__postfachPanelState').then((st) => {
+    const line = `Gemini-Leiste: ${st || 'unbekannt'}`;
+    if (!probed.has(line)) { probed.add(line); logFrame(line); }
+  }).catch(() => {});
   wc.mainFrame.executeJavaScript(PROBE_JS).then((list) => {
     for (const line of list || []) {
       if (probed.has(line)) continue;
@@ -162,22 +166,39 @@ const PANEL_JS = `(() => {
     if (!m || (m.length >= 4 && +m[3] === 0)) return false;
     return 0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2] >= 200;
   };
-  // Mail-Ansicht, Antwort-/Entwurfsfeld oder Mailliste: nie umfärben
-  const MAIL = '[role="main"], [role="listitem"], [data-message-id], .adn, h2.hP, [contenteditable="true"], [role="textbox"], input[name="subjectbox"]';
+  // Mail-Ansicht, Mailliste oder Entwurf: nie umfärben. Achtung: Die Gemini-Leiste hat selbst
+  // ein Eingabefeld (contenteditable/role=textbox) – allgemeine Eingabefelder dürfen deshalb NICHT
+  // als Mailbereich zählen, sonst wird die Leiste nie umgefärbt (Fehler vom 11.12.).
+  const MAIL = '[role="main"], [data-message-id], .adn, h2.hP, input[name="subjectbox"], [g_editable="true"], .Am.Al';
   const isMailArea = (el) => !!(el.closest(MAIL) || el.querySelector(MAIL));
+  // Ist die Fläche hell? Eigene Hintergrundfarbe, oder – falls durchsichtig – die Farbe in ihrer
+  // Mitte (erste deckende Fläche innerhalb). Die Farbe ist unabhängig vom CSS-Filter.
+  const panelLight = (el) => {
+    if (light(el)) return true;
+    const m = el && getComputedStyle(el).backgroundColor.match(/[\\d.]+/g);
+    if (m && (m.length < 4 || +m[3] > 0)) return false; // eigene Farbe deckend und nicht hell
+    const r = el.getBoundingClientRect();
+    if (r.width < 50 || r.height < 50) return false;
+    for (let x = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      x && x !== el && el.contains(x); x = x.parentElement) {
+      const c = getComputedStyle(x).backgroundColor.match(/[\\d.]+/g);
+      if (c && (c.length < 4 || +c[3] > 0)) return light(x);
+    }
+    return false;
+  };
   const mark = (el) => { if (!el.hasAttribute('data-postfach-dark-panel')) el.setAttribute('data-postfach-dark-panel', ''); };
   const unmark = (el) => el.removeAttribute('data-postfach-dark-panel');
   const scan = () => {
     // Bestehende Markierungen prüfen: nur helle Flächen ohne Mails bleiben markiert
     for (const el of document.querySelectorAll('[data-postfach-dark-panel]')) {
-      if (!light(el) || isMailArea(el)) unmark(el);
+      if (!panelLight(el) || isMailArea(el)) unmark(el);
     }
     // Bekannte Klasse der Gemini-Leiste
     let found = false;
     for (const el of document.querySelectorAll('.aHij0b-aLs')) {
-      if (light(el) && !isMailArea(el)) { mark(el); found = true; }
+      if (panelLight(el) && !isMailArea(el)) { mark(el); found = true; }
     }
-    if (found || document.querySelector('[data-postfach-dark-panel]')) return;
+    if (found || document.querySelector('[data-postfach-dark-panel]')) { window.__postfachPanelState = 'umgefärbt'; return; }
     for (const el of document.querySelectorAll('body div')) {
       const r = el.getBoundingClientRect();
       if (r.width < 250 || r.width > 800 || r.height < 300 || r.left < innerWidth / 2) continue;
@@ -185,8 +206,12 @@ const PANEL_JS = `(() => {
       if (!/Gemini/.test((el.textContent || '').slice(0, 300))) continue;
       if (isMailArea(el)) continue; // nie den Lese-/Schreibbereich
       mark(el);
+      window.__postfachPanelState = 'umgefärbt (erkannt am Text)';
       return;
     }
+    const known = document.querySelector('.aHij0b-aLs');
+    window.__postfachPanelState = !known ? 'nicht gefunden'
+      : isMailArea(known) ? 'enthält Mailbereich' : known.getBoundingClientRect().width ? 'nicht hell' : 'verborgen';
   };
   // Geöffnete Mail: Gmail im dunklen Design zeigt manche Mails (bzw. die ganze Lese-Ansicht)
   // weiß. Dann die äußerste helle Fläche im Lesebereich dunkelgrau umfärben – nur wenn
