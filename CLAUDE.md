@@ -42,7 +42,8 @@ Code-Kommentare und UI-Texte ebenfalls auf Deutsch.
   Geöffnete Mail: ist Gmail dunkel (Body/Header) und die Mail-Ansicht in `[role=main]` weiß, wird die
   äußerste helle Fläche dort markiert (`data-postfach-dark-mail`) und mit `invert(.88)` dunkelgrau
   (#1f1f1f) gefärbt, Bilder zurückgedreht. Gehört zu „Dunkles Design“. Zusätzlich werden alle hellen, sichtbaren (≥200 px) direkten Iframes in Gmail invertiert (Hintergrund
-  in der Mitte gemessen; auch mail.google.com-Iframes; Protokoll `design.log` mit Ergebnis je
+  in der Mitte gemessen; auch mail.google.com-Iframes; durchsichtiger Iframe → Schriftfarbe entscheidet,
+  helle Schrift = schon dunkel, z. B. Google Tasks; alle 2 s neu geprüft, Umkehrung fällt bei dunkler Seite weg; Protokoll `design.log` mit Ergebnis je
   Iframe und hellen Flächen direkt in der Gmail-Seite). Google Kontakte hat kein dunkles Design → Farben invertieren (auch als Iframe
   in der Gmail-Seitenleiste), Tray „Kontakte dunkel darstellen“ (`settings.darkContacts`).
   Normaler Klick auf Gmail aus anderer App / Apps-Menü → im selben Fenster (kein Pop-up)

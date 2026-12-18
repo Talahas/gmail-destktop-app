@@ -25,43 +25,63 @@ const DARK_CSS = [
   '  filter: invert(1) hue-rotate(180deg) !important; }',
 ].join('\n');
 
-// Läuft in der Seite: nur einmal, nur wenn der Hintergrund hell ist und (bei eingebetteten
-// Ansichten) erst, wenn sie sichtbar groß sind – Seitenleisten werden oft verborgen vorgeladen.
+// Läuft in der Seite: nur wenn der Hintergrund hell ist und (bei eingebetteten Ansichten) erst,
+// wenn sie sichtbar groß sind – Seitenleisten werden oft verborgen vorgeladen. Danach alle 2 s
+// erneut prüfen (wie bei der Gemini-Leiste): ist die Seite in Wahrheit dunkel – z. B. weil sie
+// erst nach dem Laden ihr dunkles Design bekommt –, wird die Umkehrung wieder entfernt, sonst
+// würde sie die Seite hell machen.
 const INVERT_JS = `(() => {
-  if (window.__postfachDark) return 'schon bearbeitet';
+  if (window.__postfachDark) return 'schon bearbeitet (' + window.__postfachState + ')';
   if (!document.body) return 'noch leer';
   window.__postfachDark = true;
+  window.__postfachState = 'noch nicht geprüft';
+  const rgb = (s) => (s.match(/[\\d.]+/g) || []).map(Number);
+  const lum = (c) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
   const opaque = (el) => {
-    const m = getComputedStyle(el).backgroundColor.match(/[\\d.]+/g);
-    return m && (m.length < 4 || +m[3] > 0) ? m.slice(0, 3).map(Number) : null;
+    const m = rgb(getComputedStyle(el).backgroundColor);
+    return m.length >= 3 && (m.length < 4 || m[3] > 0) ? m.slice(0, 3) : null;
   };
-  // Hintergrundfarbe dort, wo man hinschaut: Seitenmitte, nach oben bis zur ersten Deckfarbe
-  const bg = () => {
-    for (let el = document.elementFromPoint(innerWidth / 2, innerHeight / 2); el; el = el.parentElement) {
+  // Ist die Seite hell? Hintergrundfarbe dort, wo man hinschaut: Seitenmitte, nach oben bis zur
+  // ersten Deckfarbe (unabhängig vom CSS-Filter, zeigt also die echte Farbe). Ist alles
+  // durchsichtig (z. B. Google Tasks in der Gmail-Seitenleiste: die Fläche dahinter malt Gmail),
+  // entscheidet die Schriftfarbe – helle Schrift = dunkle Seite. Früher galt „durchsichtig =
+  // weiß“: Tasks im dunklen Design wurde umgekehrt, Kopfzeile und Aufgaben wurden hell
+  // (Fehler vom 18.12.). null = noch nicht zu erkennen (Seite leer).
+  const pageLight = () => {
+    const mid = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+    for (let el = mid; el; el = el.parentElement) {
       const c = opaque(el);
-      if (c) return c;
+      if (c) return { light: lum(c) >= 128, why: 'Hintergrund ' + c.join(',') };
     }
     // Mitte trifft nur <html> (z. B. kurze Seite): Body-Farbe füllt dann die ganze Fläche
-    return opaque(document.body) || [255, 255, 255];
+    const b = opaque(document.body);
+    if (b) return { light: lum(b) >= 128, why: 'Body ' + b.join(',') };
+    if (!(document.body.innerText || '').trim()) return null;
+    const el = mid && mid !== document.documentElement ? mid : document.body;
+    const t = rgb(getComputedStyle(el).color);
+    return { light: lum(t) < 128, why: 'durchsichtig, Schrift ' + t.slice(0, 3).join(',') };
   };
-  const tryApply = () => {
-    if (document.getElementById('postfach-dark')) return true;
-    if (window !== window.top && (innerWidth < 200 || innerHeight < 200)) return false;
-    const c = bg();
-    if ((0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) < 128) { window.__postfachState = 'schon dunkel'; return true; }
-    const s = document.createElement('style');
-    s.id = 'postfach-dark';
-    s.textContent = ${JSON.stringify(DARK_CSS)};
-    (document.head || document.documentElement).appendChild(s);
-    window.__postfachState = 'umgefärbt';
-    return true;
+  const check = () => {
+    if (window !== window.top && (innerWidth < 200 || innerHeight < 200)) return;
+    // eigene Umkehrung beim Messen kurz abschalten: sie setzt selbst einen hellen Hintergrund
+    let s = document.getElementById('postfach-dark');
+    if (s) s.disabled = true;
+    const p = pageLight();
+    if (s) s.disabled = false;
+    if (!p) return;
+    if (p.light && !s) {
+      s = document.createElement('style');
+      s.id = 'postfach-dark';
+      s.textContent = ${JSON.stringify(DARK_CSS)};
+      (document.head || document.documentElement).appendChild(s);
+    } else if (!p.light && s) {
+      s.remove();
+    }
+    window.__postfachState = (p.light ? 'umgefärbt (' : 'schon dunkel (') + p.why + ')';
   };
-  if (!tryApply()) {
-    const onResize = () => { if (tryApply()) removeEventListener('resize', onResize); };
-    addEventListener('resize', onResize);
-    return 'wartet, zu klein (' + innerWidth + 'x' + innerHeight + ')';
-  }
-  return window.__postfachState;
+  check();
+  setInterval(check, 2000);
+  return window.__postfachState + ' ' + innerWidth + 'x' + innerHeight;
 })()`;
 
 const host = (raw) => { try { return new URL(raw).hostname; } catch (e) { return ''; } };
